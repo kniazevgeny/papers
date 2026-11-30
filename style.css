@@ -138,3 +138,5 @@ body { margin: 0; }
 @media (prefers-reduced-motion: reduce) {
   #gutter.animate .card, .paper { transition: none; }
 }
+
+.loading { margin: 40vh auto 0; text-align: center; color: var(--muted); font-variant-numeric: tabular-nums; }

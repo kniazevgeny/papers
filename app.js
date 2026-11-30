@@ -70,11 +70,15 @@ async function openPaper(paper) {
   const base = `${paper.slug}/`;
   document.title = paper.short || paper.title;
   $('#title').textContent = paper.title;
-  const [doc, md] = await Promise.all([
-    // "pdf" in papers.json: load from the source (arXiv allows cross-origin), so the site never republishes it.
-    pdfjs.getDocument(paper.pdf || new URL(base + 'paper.pdf', document.baseURI).href).promise, // pdf.js ignores <base>
-    fetch(base + 'notes.md').then(r => (r.ok ? r.text() : '')),
-  ]);
+  const status = el('p', 'loading', 'Loading PDF…');
+  $('#doc').before(status);
+  // "pdf" in papers.json: load from the source (arXiv allows cross-origin), so the site never republishes it.
+  const task = pdfjs.getDocument(paper.pdf || new URL(base + 'paper.pdf', document.baseURI).href); // pdf.js ignores <base>
+  task.onProgress = ({ loaded, total }) => {
+    status.textContent = `Loading PDF… ${(loaded / 1e6).toFixed(1)}${total ? ` of ${(total / 1e6).toFixed(1)}` : ''} MB`;
+  };
+  const [doc, md] = await Promise.all([task.promise, fetch(base + 'notes.md').then(r => (r.ok ? r.text() : ''))]);
+  status.remove();
   const pagesEl = $('#pages'), gutter = $('#gutter');
   $('#doc').hidden = $('#controls').hidden = false;
 
