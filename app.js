@@ -71,7 +71,8 @@ async function openPaper(paper) {
   document.title = paper.short || paper.title;
   $('#title').textContent = paper.title;
   const [doc, md] = await Promise.all([
-    pdfjs.getDocument(new URL(base + 'paper.pdf', document.baseURI).href).promise, // pdf.js ignores <base>
+    // "pdf" in papers.json: load from the source (arXiv allows cross-origin), so the site never republishes it.
+    pdfjs.getDocument(paper.pdf || new URL(base + 'paper.pdf', document.baseURI).href).promise, // pdf.js ignores <base>
     fetch(base + 'notes.md').then(r => (r.ok ? r.text() : '')),
   ]);
   const pagesEl = $('#pages'), gutter = $('#gutter');
