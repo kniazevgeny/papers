@@ -159,18 +159,23 @@ async function openPaper(paper) {
     }
   }
 
-  // Cards sit beside their anchors; the open card is pinned exactly to its anchor and the
-  // others are pushed up or down around it so nothing overlaps.
+  // Cards sit beside their anchors and stay within their note's page when they fit (reading goes
+  // page by page). The open card keeps its anchor height if it can; the others move around it.
   function layoutCards() {
-    const ys = notes.map(n => { const d = pages[n.page - 1].div; return d.offsetTop + n.y * d.offsetHeight; });
-    const hs = notes.map(n => n.card.offsetHeight);
-    const a = notes.indexOf(active), start = Math.max(a, 0), tops = [];
-    for (let i = start, bottom = -Infinity; i < notes.length; i++) {
-      tops[i] = i === a ? ys[i] : Math.max(ys[i], bottom + GAP);
-      bottom = tops[i] + hs[i];
+    const tops = [], hs = notes.map(n => n.card.offsetHeight);
+    for (const p of pages) {
+      const idx = notes.flatMap((n, i) => (n.page === p.n ? [i] : []));
+      if (!idx.length) continue;
+      const pTop = p.div.offsetTop, pBot = pTop + p.div.offsetHeight;
+      const want = i => Math.max(pTop, Math.min(pTop + notes[i].y * p.div.offsetHeight, pBot - hs[i]));
+      const a = Math.max(idx.indexOf(notes.indexOf(active)), 0);
+      for (let k = a, lim = -Infinity; k < idx.length; k++) lim = (tops[idx[k]] = Math.max(want(idx[k]), lim)) + hs[idx[k]] + GAP;
+      for (let k = a - 1; k >= 0; k--) tops[idx[k]] = Math.min(want(idx[k]), tops[idx[k + 1]] - GAP - hs[idx[k]]);
+      // squeeze back inside the page: up from its bottom, then down from its top
+      for (let k = idx.length - 1, lim = pBot; k >= 0; k--) lim = (tops[idx[k]] = Math.min(tops[idx[k]], lim - hs[idx[k]])) - GAP;
+      for (let k = 0, lim = pTop; k < idx.length; k++) lim = (tops[idx[k]] = Math.max(tops[idx[k]], lim)) + hs[idx[k]] + GAP;
     }
-    for (let i = start - 1; i >= 0; i--) tops[i] = Math.min(ys[i], tops[i + 1] - GAP - hs[i]);
-    for (let i = 0, bottom = -GAP; i < notes.length; i++) { // nothing above the first page
+    for (let i = 0, bottom = -GAP; i < notes.length; i++) { // a page too full spills over, but cards never overlap
       tops[i] = Math.max(tops[i], bottom + GAP);
       bottom = tops[i] + hs[i];
       notes[i].card.style.top = `${tops[i]}px`;
