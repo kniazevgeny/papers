@@ -1,0 +1,140 @@
+:root {
+  --bg: #eeece6;
+  --ink: #1d1d1f;
+  --muted: #6e6b63;
+  --accent: #c98a00;
+  --card-w: 380px;
+  font: 15px/1.55 -apple-system, BlinkMacSystemFont, "Inter", system-ui, sans-serif;
+  color: var(--ink);
+  background: var(--bg);
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+[hidden] { display: none !important; }
+
+/* Header */
+#bar {
+  position: sticky; top: 0; z-index: 10;
+  height: 56px; display: flex; align-items: center; gap: 16px; padding: 0 20px;
+  background: rgb(238 236 230 / 0.88); backdrop-filter: blur(12px);
+  border-bottom: 1px solid rgb(0 0 0 / 0.07);
+}
+#bar .home { color: var(--muted); text-decoration: none; font-weight: 600; }
+#bar .home:hover { color: var(--ink); }
+#title { flex: 1; margin: 0; font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#controls { display: flex; align-items: center; gap: 6px; color: var(--muted); font-variant-numeric: tabular-nums; }
+#pageno { margin-right: 12px; }
+#zoom-label { min-width: 44px; text-align: center; }
+#controls button {
+  width: 28px; height: 28px; border-radius: 8px; border: 1px solid rgb(0 0 0 / 0.12);
+  background: #fff; color: var(--ink); font-size: 16px; line-height: 1; cursor: pointer;
+}
+#controls button:hover { background: #f7f6f2; }
+
+/* Library */
+#library { max-width: 720px; margin: 32px auto 80px; padding: 0 20px; display: grid; gap: 12px; }
+.month { margin: 20px 0 0; font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+.paper {
+  display: grid; gap: 6px; padding: 18px 20px; border-radius: 12px; cursor: pointer;
+  background: #fff; box-shadow: 0 1px 2px rgb(0 0 0 / 0.06);
+  transition: box-shadow 0.15s, transform 0.15s;
+}
+.paper:hover { box-shadow: 0 4px 16px rgb(0 0 0 / 0.08); transform: translateY(-1px); }
+.paper a { color: #0b63c5; text-decoration: none; }
+.paper a:hover { text-decoration: underline; }
+.paper-top { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.paper .paper-title { color: var(--ink); font-size: 17px; font-weight: 650; }
+.paper time, .paper .meta, .paper-foot, .links { color: var(--muted); font-size: 13px; }
+.paper time { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.summary { margin: 2px 0; font-size: 14px; }
+.paper-foot { display: flex; align-items: center; gap: 10px; }
+.dots { display: flex; gap: 3px; }
+.dots i { width: 8px; height: 8px; border-radius: 50%; }
+
+/* Kind legend (in the header) */
+.legend { display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 12px; color: var(--muted); }
+.chip { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+.chip::before { content: ""; width: 9px; height: 9px; border-radius: 3px; background: color-mix(in srgb, var(--accent) 55%, transparent); border: 1px solid var(--accent); }
+
+/* Document: pages column + notes gutter */
+#doc { position: relative; display: flex; justify-content: center; gap: 24px; padding: 24px 20px 50vh; width: max-content; min-width: 100%; }
+#pages { position: relative; display: flex; flex-direction: column; gap: 16px; }
+#gutter { position: relative; width: var(--card-w); flex: none; }
+
+.page { position: relative; background: #fff; box-shadow: 0 1px 3px rgb(0 0 0 / 0.08), 0 8px 24px rgb(0 0 0 / 0.04); }
+.page canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.hl-layer { position: absolute; inset: 0; pointer-events: none; }
+.hl { position: absolute; border-radius: 2px; mix-blend-mode: multiply; background: color-mix(in srgb, var(--accent) 30%, transparent); transition: background 0.15s; }
+.hl.hover, .hl.active { background: color-mix(in srgb, var(--accent) 55%, transparent); }
+#wire { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; z-index: 1; }
+#wire path { fill: none; stroke-width: 1.5; stroke-dasharray: 5 4; opacity: 0.8; }
+.over-note .textLayer span { cursor: pointer; }
+
+/* Minimal PDF.js text layer (from pdfjs-dist web/pdf_viewer.css) */
+.textLayer { position: absolute; inset: 0; overflow: clip; opacity: 1; line-height: 1; text-align: initial; transform-origin: 0 0; text-size-adjust: none; forced-color-adjust: none; }
+.textLayer :is(span, br) { color: transparent; position: absolute; white-space: pre; cursor: text; transform-origin: 0% 0%; }
+.textLayer span.markedContent { top: 0; height: 0; }
+.textLayer ::selection { background: rgb(0 90 255 / 0.25); }
+
+/* Note cards */
+.card {
+  position: absolute; left: 0; right: 0; overflow: hidden;
+  background: #fff; border-radius: 10px;
+  border: 1px solid color-mix(in srgb, var(--accent) 25%, transparent);
+  border-top: 3px solid color-mix(in srgb, var(--accent) 60%, transparent);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.06);
+  transition: box-shadow 0.15s, border-color 0.15s;
+}
+#gutter.animate .card { transition: top 0.22s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.15s, border-color 0.15s; }
+.card.hover { box-shadow: 0 3px 12px rgb(0 0 0 / 0.1); border-top-color: var(--accent); }
+.card.active {
+  z-index: 2; border-color: color-mix(in srgb, var(--accent) 45%, transparent); border-top: 5px solid var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 14%, transparent), 0 10px 32px rgb(0 0 0 / 0.14);
+}
+.card.lost { border-top-color: #d0453a; }
+.card-head { display: flex; align-items: flex-start; gap: 8px; }
+.card.active .card-head { background: color-mix(in srgb, var(--accent) 7%, #fff); border-bottom: 1px solid color-mix(in srgb, var(--accent) 20%, transparent); }
+.card-toggle {
+  flex: 1; display: grid; gap: 2px; padding: 10px 14px; text-align: left;
+  border: 0; background: none; font: inherit; color: inherit; cursor: pointer;
+}
+.card.active .card-toggle { padding: 14px 16px 12px; }
+.card-meta { font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+.card-meta .kind { color: color-mix(in srgb, var(--accent) 80%, #000); font-weight: 700; }
+.card.lost .card-meta { color: #d0453a; }
+.card-title { font-weight: 600; font-size: 14px; line-height: 1.35; }
+.card.active .card-title { font-size: 17px; font-weight: 700; line-height: 1.25; }
+.card-nav { display: none; gap: 6px; padding: 14px 14px 0 0; }
+.card.active .card-nav { display: flex; }
+.card-nav button {
+  width: 30px; height: 30px; border-radius: 8px; cursor: pointer; font-size: 15px; line-height: 1;
+  border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
+  background: color-mix(in srgb, var(--accent) 6%, #fff); color: color-mix(in srgb, var(--accent) 75%, #000);
+}
+.card-nav button:hover:not(:disabled) { background: color-mix(in srgb, var(--accent) 16%, #fff); }
+.card-nav button:disabled { opacity: 0.35; cursor: default; }
+.card-nav .close { font-size: 20px; }
+.card-nav .link { font-weight: 700; }
+.card-body { display: none; padding: 14px 16px 16px; font-size: 14px; }
+.card.active .card-body { display: block; }
+.card-body figure { margin: 0.8em 0; padding: 10px; border: 1px solid #e6e3dc; border-radius: 8px; background: #fff; }
+.card-body figure canvas, .card-body figure img { display: block; width: 100%; height: auto; border-radius: 0; }
+.card-body figcaption { margin-top: 8px; font-size: 12.5px; color: var(--muted); line-height: 1.4; }
+.card-body > :first-child { margin-top: 0; }
+.card-body > :last-child { margin-bottom: 0; }
+.card-body p, .card-body ul, .card-body ol { margin: 0 0 0.7em; }
+.card-body ul, .card-body ol { padding-left: 1.3em; }
+.card-body h3, .card-body h4 { font-size: 14px; margin: 1em 0 0.4em; }
+.card-body a { color: #0b63c5; }
+.card-body img { max-width: 100%; border-radius: 6px; }
+.card-body code { font: 12.5px ui-monospace, SFMono-Regular, Menlo, monospace; background: #f3f2ee; padding: 1px 4px; border-radius: 4px; }
+.card-body pre { background: #f3f2ee; padding: 10px; border-radius: 6px; overflow-x: auto; }
+.card-body pre code { background: none; padding: 0; }
+.card-body blockquote { margin: 0 0 0.7em; padding-left: 10px; border-left: 2px solid #ddd; color: var(--muted); }
+.card-body .katex-display { margin: 0.6em 0; overflow-x: auto; overflow-y: hidden; padding: 2px 0; }
+.card-body table { border-collapse: collapse; font-size: 13px; margin-bottom: 0.7em; }
+.card-body th, .card-body td { border: 1px solid #e4e2dc; padding: 3px 8px; }
+
+@media (prefers-reduced-motion: reduce) {
+  #gutter.animate .card, .paper { transition: none; }
+}

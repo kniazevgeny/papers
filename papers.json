@@ -1,0 +1,13 @@
+[
+  {
+    "slug": "simclr",
+    "short": "SimCLR",
+    "title": "A Simple Framework for Contrastive Learning of Visual Representations",
+    "authors": "Chen, Kornblith, Norouzi, Hinton",
+    "year": 2020,
+    "url": "https://arxiv.org/abs/2002.05709",
+    "added": "2026-11-30",
+    "summary": "Contrastive learning stripped to essentials: two augmented views, in-batch negatives, a projection head. The ablations became the default recipe.",
+    "builds_on": []
+  }
+]

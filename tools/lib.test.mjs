@@ -1,0 +1,22 @@
+// node --test tools/lib.test.mjs
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { parseNotes, findQuote } from '../lib.js';
+
+test('findQuote spans items, line-break hyphens, ligatures and math italics', () => {
+  const pieces = ['We simplify con-', '', 'trastive self-', 'super', 'vised ﬁne tuning of 𝑥 here'];
+  assert.deepEqual(findQuote(pieces, 'contrastive self supervised'), { si: 0, so: 12, ei: 4, eo: 5, unique: true });
+  const fine = findQuote(pieces, 'fine tuning of x');
+  assert.equal(pieces[fine.si].slice(fine.so, fine.so + 1), 'ﬁ');
+  assert.equal(pieces[fine.ei].slice(fine.eo - 2, fine.eo), '𝑥');
+  assert.equal(findQuote(pieces, 'not on this page'), null);
+  assert.equal(findQuote(pieces, '   '), null);
+  assert.equal(findQuote(['a b', 'a b'], 'ab').unique, false);
+});
+
+test('parseNotes reads headers and body, ignores preamble', () => {
+  const [a, b] = parseNotes('preamble\n## One\npage: 3\nquote: some words\n\nBody $x$\n### sub\n## Two\nno header\n');
+  assert.deepEqual({ ...a }, { title: 'One', page: 3, quote: 'some words', body: 'Body $x$\n### sub' });
+  assert.equal(b.page, 1);
+  assert.equal(b.body, 'no header');
+});
