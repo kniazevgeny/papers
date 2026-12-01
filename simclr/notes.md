@@ -26,8 +26,6 @@ tag: Core idea
 
 Treat every image as its own class. Two random augmentations of the same image should map to nearby embeddings; augmentations of *different* images should map far apart.
 
-![Figure 2: two augmentations t and t' of the same image go through the shared encoder f and projection head g; the loss pulls z_i and z_j together.](crop:2/0.52,0.075,0.37,0.19)
-
 The interesting consequence: **the augmentations define what the representation ignores.** If two crops of a dog must match, the network learns to discard position and scale; if a color-jittered copy must match, it learns to discard color. You never tell the model what a dog is — you tell it which differences don't matter. [Which augmentations matter most](#crop-color-is-the-crucial-pair) turns out to be the paper's biggest finding.
 
 ## Negatives come for free from the batch
@@ -81,8 +79,6 @@ quote: it is critical to compose cropping with color distortion
 tag: Result
 
 Why color in particular? Two random crops of the same photo share a **color histogram** almost exactly (Figure 6 on this page). With crops alone, the network can match views by comparing color distributions — a shortcut that solves the contrastive task without understanding shapes or objects.
-
-![Figure 6: pixel-intensity histograms of crops. Without color distortion (a), crops from the same image (rows) share a histogram; with it (b) they don't.](crop:5/0.09,0.076,0.39,0.164)
 
 Color distortion destroys that shortcut, forcing the model to match on content. It's the same lesson as [the BatchNorm note](#a-sneaky-shortcut-through-batchnorm): contrastive learning is only as good as the shortcuts you remove. The paper also finds that contrastive learning wants *stronger* augmentation than supervised learning does.
 

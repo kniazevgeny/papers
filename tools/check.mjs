@@ -26,6 +26,10 @@ if (flag === '--dump') {
       if (!m) problems.push('quote not found');
       else if (!m.unique) problems.push('quote matches more than once (first is used)');
     }
+    // The reader already sees this page next to the card; a cutout of it repeats what's in view.
+    for (const [, p] of n.body.matchAll(/\(crop:(\d+)\//g)) {
+      if (Math.abs(Number(p) - n.page) <= 1) problems.push(`crop of page ${p} duplicates what is beside the note; use an external image or a far-away page`);
+    }
     // [x](#note-slug), [x](paper/) and [x](paper/#note-slug)
     for (const [, p = slug, hash] of n.body.matchAll(/\]\((?:([\w-]+)\/)?(?:#([\w-]+))?\)/g)) {
       const ok = papers.includes(p) && (!hash || (p === slug ? notes : notesOf(p)).some(t => slugify(t.title) === hash));

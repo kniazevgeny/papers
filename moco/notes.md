@@ -27,8 +27,6 @@ That framing makes the two requirements obvious:
 
 Previous methods got one or the other. MoCo's whole contribution is getting both.
 
-![Figure 1: the query encoder sees the query image; keys come from a separate momentum encoder and a queue of past keys.](crop:1/0.53,0.255,0.36,0.17)
-
 ## InfoNCE is the same loss as SimCLR's
 page: 2
 quote: this loss is the log loss of a (K+1)-way softmax-based classifier that tries to classify q as k+
@@ -46,8 +44,6 @@ The only real difference is **where the $K$ negatives come from**: SimCLR takes 
 page: 3
 quote: The three mechanisms differ in how the keys are maintained and how the key encoder is updated.
 tag: Core idea
-
-![Figure 2: end-to-end (keys from the same batch), memory bank (stored keys, stale), MoCo (momentum encoder + queue).](crop:3/0.22,0.08,0.55,0.165)
 
 - **(a) End-to-end** — keys come from the current batch, encoded by the network being trained. Perfectly consistent, but dictionary size = batch size, capped by GPU memory. This is SimCLR's route.
 - **(b) Memory bank** — store an embedding for *every* image in the dataset and sample negatives from it. Huge dictionary, but each stored embedding was computed whenever that image was last seen — up to a whole epoch ago, by a very different encoder. Inconsistent.
