@@ -45,6 +45,7 @@ async function showLibrary() {
     top.append(title, el('time', '', added ? added.toLocaleDateString('en-US', { day: 'numeric', month: 'short' }) : ''));
     const meta = el('div', 'meta', [p.short && p.title, p.authors, p.year].filter(Boolean).join(' · '));
     if (p.url) meta.append(' · ', Object.assign(el('a', '', 'source ↗'), { href: p.url, target: '_blank' }));
+    if (p.license) meta.append(' · ', el('span', '', p.license)); // credit required when we host the PDF
 
     const notes = notesOf[p.slug], foot = el('div', 'paper-foot'), dots = el('span', 'dots');
     for (const n of notes) dots.append(Object.assign(el('i'), { title: n.tag || '' }, { style: `background:${kindColor(n.tag)}` }));

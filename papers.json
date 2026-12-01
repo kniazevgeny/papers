@@ -14,6 +14,18 @@
     ]
   },
   {
+    "slug": "capsif",
+    "short": "CAPSIF",
+    "title": "Structure-based neural network protein–carbohydrate interaction predictions at the residue level",
+    "authors": "Canner, Shanker, Gray",
+    "year": 2023,
+    "url": "https://doi.org/10.3389/fbinf.2023.1186531",
+    "license": "© 2023 the authors, CC BY 4.0",
+    "added": "2026-12-01",
+    "summary": "Two deep learning models that label which residues of a protein structure bind a carbohydrate. No notes yet — reading copy only.",
+    "builds_on": []
+  },
+  {
     "slug": "moco",
     "short": "MoCo",
     "title": "Momentum Contrast for Unsupervised Visual Representation Learning",
