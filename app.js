@@ -96,8 +96,10 @@ async function openPaper(paper) {
   }
   localStorage[`pages:${paper.slug}`] = doc.numPages; // for "read to p. X of N" in the library
 
-  let scale = Number(localStorage.zoom) || Math.min(2, Math.max(0.8, (innerWidth - 480) / pages[0].width));
-  scale = Math.round(scale * 20) / 20;
+  // Phones: pages fit the screen width and the open note sits in a bottom sheet (the gutter, restyled in CSS).
+  const mobile = matchMedia('(max-width: 760px)');
+  let scale = mobile.matches ? Math.floor(((innerWidth - 16) / pages[0].width) * 100) / 100
+    : Math.round((Number(localStorage.zoom) || Math.min(2, Math.max(0.8, (innerWidth - 480) / pages[0].width))) * 20) / 20;
   pagesEl.style.setProperty('--scale-factor', scale);
   $('#zoom-label').textContent = `${Math.round(scale * 100)}%`;
 
@@ -158,7 +160,12 @@ async function openPaper(paper) {
     }
     history.replaceState(null, '', location.pathname + (active ? `#${slugify(active.title)}` : '')); // full path: <base> would resolve a bare #hash to the library
     const tops = layoutCards();
-    if (active) {
+    if (active && mobile.matches) {
+      // The note opens in the bottom sheet; keep its highlight visible in the space above it.
+      gutter.scrollTop = 0;
+      const h = active.hls[0]?.getBoundingClientRect();
+      if (h && (h.top < BAR || h.bottom > innerHeight * 0.45)) scrollTo({ top: scrollY + h.top - BAR - innerHeight * 0.12, behavior: 'smooth' });
+    } else if (active) {
       const top = gutter.getBoundingClientRect().top + scrollY + tops[notes.indexOf(active)];
       if (top < scrollY + BAR || top + 120 > scrollY + innerHeight) scrollTo({ top: top - BAR - 80, behavior: 'smooth' });
     }
@@ -167,6 +174,7 @@ async function openPaper(paper) {
   // Cards sit beside their anchors and stay within their note's page when they fit (reading goes
   // page by page). The open card keeps its anchor height if it can; the others move around it.
   function layoutCards() {
+    if (mobile.matches) return (wire.setAttribute('d', ''), []); // bottom sheet: no positioning, no connector
     const tops = [], hs = notes.map(n => n.card.offsetHeight);
     for (const p of pages) {
       const idx = notes.flatMap((n, i) => (n.page === p.n ? [i] : []));
@@ -328,7 +336,8 @@ function makeCard(note) {
   const card = el('article', 'card' + (note.lost ? ' lost' : ''));
   card.style.setProperty('--accent', kindColor(note.tag));
   const toggle = el('button', 'card-toggle');
-  const meta = el('span', 'card-meta', [`p. ${note.page}`, note.lost && `⚠ ${note.lost}`].filter(Boolean).join(' · '));
+  const meta = el('span', 'card-meta');
+  meta.append(el('span', 'pg', `p. ${note.page}`), note.lost ? ` · ⚠ ${note.lost}` : '');
   if (note.topic) meta.prepend(el('span', 'topic', note.topic), ' · ');
   if (note.tag) meta.prepend(el('b', 'kind', note.tag), ' · ');
   toggle.append(meta, el('span', 'card-title', note.title));
