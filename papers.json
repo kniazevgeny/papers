@@ -26,6 +26,17 @@
     "builds_on": []
   },
   {
+    "slug": "ulm-transcranial",
+    "short": "Transcranial ULM",
+    "title": "Transcranial ultrafast ultrasound localization microscopy of brain vasculature in patients",
+    "authors": "Demené, Robin, Dizeux, Heiles, Pernot, Tanter, Perren",
+    "year": 2021,
+    "url": "https://hal.science/hal-04062338v1",
+    "license": "HAL manuscript · CC BY-NC-ND 4.0",
+    "summary": "Tracking individual microbubbles through the adult skull maps tiny vessels and their blood flow. The notes explain the beamforming and what the 25 µm result actually measures.",
+    "builds_on": []
+  },
+  {
     "slug": "moco",
     "short": "MoCo",
     "title": "Momentum Contrast for Unsupervised Visual Representation Learning",
