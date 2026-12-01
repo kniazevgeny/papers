@@ -9,6 +9,20 @@
     "pdf": "https://proceedings.mlr.press/v119/chen20j/chen20j.pdf",
     "added": "2026-11-30",
     "summary": "Contrastive learning stripped to essentials: two augmented views, in-batch negatives, a projection head. The ablations became the default recipe.",
+    "builds_on": [
+      { "slug": "moco", "why": "same loss; gets negatives from a huge batch instead of a queue" }
+    ]
+  },
+  {
+    "slug": "moco",
+    "short": "MoCo",
+    "title": "Momentum Contrast for Unsupervised Visual Representation Learning",
+    "authors": "He, Fan, Wu, Xie, Girshick",
+    "year": 2020,
+    "url": "https://arxiv.org/abs/1911.05722",
+    "pdf": "https://arxiv.org/pdf/1911.05722v3",
+    "added": "2026-12-01",
+    "summary": "Many negatives without a huge batch: a queue of past keys, encoded by a slowly updated momentum copy of the network. First to beat supervised pretraining on detection.",
     "builds_on": []
   }
 ]
