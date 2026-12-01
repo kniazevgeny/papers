@@ -5,6 +5,7 @@ run `node tools/check.mjs moco` after editing.
 page: 1
 quote: We present Momentum Contrast (MoCo) for unsupervised visual representation learning.
 tag: Context
+topic: Background
 
 We're reading this after [SimCLR](simclr/), but MoCo is actually older: it appeared in November 2019, SimCLR three months later. The two papers attacked the same question from opposite ends:
 
@@ -17,6 +18,7 @@ Then they swapped ideas. MoCo v2 (2020) took SimCLR's MLP projection head and st
 page: 1
 quote: an encoded “query” should be similar to its matching key and dissimilar to others
 tag: Core idea
+topic: Objective
 
 MoCo's framing: the encoder builds a **dictionary**. Each image's embedding is a key; a new view of an image is a query, and the task is to look up its matching key among many others.
 
@@ -31,6 +33,7 @@ Previous methods got one or the other. MoCo's whole contribution is getting both
 page: 2
 quote: this loss is the log loss of a (K+1)-way softmax-based classifier that tries to classify q as k+
 tag: Math
+topic: Loss
 
 $$
 \mathcal{L}_q = -\log \frac{\exp(q\cdot k_+/\tau)}{\sum_{i=0}^{K} \exp(q\cdot k_i/\tau)}
@@ -44,6 +47,7 @@ The only real difference is **where the $K$ negatives come from**: SimCLR takes 
 page: 3
 quote: The three mechanisms differ in how the keys are maintained and how the key encoder is updated.
 tag: Core idea
+topic: Architecture
 
 - **(a) End-to-end** — keys come from the current batch, encoded by the network being trained. Perfectly consistent, but dictionary size = batch size, capped by GPU memory. This is SimCLR's route.
 - **(b) Memory bank** — store an embedding for *every* image in the dataset and sample negatives from it. Huge dictionary, but each stored embedding was computed whenever that image was last seen — up to a whole epoch ago, by a very different encoder. Inconsistent.
@@ -53,6 +57,7 @@ tag: Core idea
 page: 3
 quote: The introduction of a queue decouples the dictionary size from the mini-batch size.
 tag: Method
+topic: Negatives
 
 Each step, the current batch's keys are pushed into the queue and the oldest batch is dropped. With batch 256 and $K = 65{,}536$, the queue holds keys from the last 256 steps.
 
@@ -62,6 +67,7 @@ Dropping the oldest keys matters: they were made by the oldest encoder, so they'
 page: 3
 quote: a relatively large momentum (e.g., m = 0.999, our default) works much better than a smaller value
 tag: Core idea
+topic: Architecture
 
 You can't backpropagate through 65k queued keys. So the key encoder $f_k$ gets no gradients and is instead an exponential moving average of the query encoder $f_q$:
 
@@ -77,6 +83,7 @@ This "slow teacher" trick outlived the queue: BYOL, DINO and DINOv2 all keep an 
 page: 5
 quote: at the extreme of no momentum (m is 0), the training loss oscillates and fails to converge
 tag: Result
+topic: Training
 
 | $m$ | 0 | 0.9 | 0.99 | 0.999 | 0.9999 |
 |---|---|---|---|---|---|
@@ -88,6 +95,7 @@ $m = 0$ means "copy the query encoder every step" — the queue then holds keys 
 page: 4
 quote: The model appears to “cheat” the pretext task and easily finds a low-loss solution.
 tag: Caveat
+topic: Training
 
 This is the [BatchNorm shortcut from the SimCLR notes](simclr/#a-sneaky-shortcut-through-batchnorm) — MoCo actually reported it first. BN statistics computed over a GPU's mini-batch leak which samples are in that batch, and the model uses the leak to find its positive.
 
@@ -97,6 +105,7 @@ MoCo's fix differs from SimCLR's global BN: shuffle the order of samples *before
 page: 5
 quote: But it is 2.6% worse than MoCo. This is inline with our hypothesis
 tag: Result
+topic: Negatives
 
 Figure 3 on this page compares all three mechanisms with the same loss and augmentations:
 
@@ -110,6 +119,7 @@ Figure 3 on this page compares all three mechanisms with the same loss and augme
 page: 6
 quote: A main goal of unsupervised learning is to learn features that are transferrable.
 tag: Result
+topic: Evaluation
 
 The linear probe was not MoCo's main argument. The paper's claim is that **fine-tuned on detection and segmentation**, MoCo features beat ImageNet-supervised pretraining in 7 tasks (Tables 2–6), e.g. +3.7 AP on VOC detection with the Instagram-1B model.
 
@@ -119,6 +129,7 @@ That was a big deal in 2019: it was the first convincing case that you could rep
 page: 4
 quote: This dataset is relatively uncurated comparing to IN-1M, and has a long-tailed, unbalanced distribution of real-world data.
 tag: Caveat
+topic: Data
 
 MoCo also trains on ~1 billion Instagram images. Gains over ImageNet pretraining are real but **small** (usually under 1 point extra), despite ~700× more images. The paper's honest takeaway is that the method works on messy data, not that more data alone helps much.
 

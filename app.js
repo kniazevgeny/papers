@@ -329,6 +329,7 @@ function makeCard(note) {
   card.style.setProperty('--accent', kindColor(note.tag));
   const toggle = el('button', 'card-toggle');
   const meta = el('span', 'card-meta', [`p. ${note.page}`, note.lost && `⚠ ${note.lost}`].filter(Boolean).join(' · '));
+  if (note.topic) meta.prepend(el('span', 'topic', note.topic), ' · ');
   if (note.tag) meta.prepend(el('b', 'kind', note.tag), ' · ');
   toggle.append(meta, el('span', 'card-title', note.title));
   const nav = el('div', 'card-nav');

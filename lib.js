@@ -5,6 +5,7 @@
 //   page: 3
 //   quote: exact words from the PDF (optional; without it the note pins to the page top)
 //   tag: one of KINDS below (optional; sets the color)
+//   topic: free-text subject, e.g. Architecture, Hardware, Loss (optional; shown next to the kind)
 //   <blank line>
 //   Markdown body with $math$ / $math$. Use ### or deeper for headings inside a body.
 //   Link another note with [text](#note-title-slug), another paper with [text](other-slug/#note-title-slug).

@@ -140,3 +140,4 @@ body { margin: 0; }
 }
 
 .loading { margin: 40vh auto 0; text-align: center; color: var(--muted); font-variant-numeric: tabular-nums; }
+.card-meta .topic { color: var(--ink); opacity: 0.7; font-weight: 600; }
