@@ -1,0 +1,153 @@
+Notes for CAPSIF (Canner, Shanker and Gray, 2023). General ML framing and benchmark interpretation;
+run `node tools/check.mjs capsif` after editing to check tags, anchors, and links.
+
+## From image segmentation to residue classification
+page: 2
+quote: The two methods have different architectures, one using voxel convolutions and the other using graph convolutions.
+tag: Context
+topic: Background
+
+Unlike [SimCLR](simclr/) and [MoCo](moco/), CAPSIF is **supervised prediction**, not representation learning from unlabeled examples. Given a protein structure, it assigns binding labels at residue level. The methodological question is how to represent an irregular 3D object: rasterize it into a volume and use image-style convolutions, or preserve it as a graph and pass messages between nearby residues.
+
+The useful ML comparison is two geometric inductive biases on one small dataset. The paper does not establish a general winner between voxel networks and graph networks.
+
+## A small, curated dataset with a narrow scope
+page: 3
+quote: 521 training structures, 125 validation structures, and 162 test structures
+tag: Method
+topic: Data
+
+The dataset has **808 structures**, representing 16 carbohydrate monomer types; only **5.2% of residues** are labeled positive. It contains single-chain interactions with non-covalently bound carbohydrates. Resolution filtering and manual removal of apparent crystallization additives improve label relevance, but also make this a curated structural benchmark rather than a representative sample of all proteins.
+
+Use the 521/125/162 split reported here and repeated in Methods. Page 4 instead says 512 training structures; that appears to be a reporting inconsistency, not evidence of a documented second split.
+
+## What counts as a positive label?
+page: 9
+quote: any heavy atom within 4.2 Å of a carbohydrate-heavy atom
+tag: Caveat
+topic: Labels
+
+The label is a **geometric contact in an observed structure**. It is not a measurement of affinity, binding strength, or a residue's causal importance. A residue outside an observed contact is treated as negative even though this benchmark cannot establish that it never participates in another interaction.
+
+Both models pool carbohydrate types into one positive class. Good contact prediction therefore does not imply identification of a preferred carbohydrate or prediction of whether a previously uncharacterized protein binds carbohydrates at all.
+
+## Low sequence identity is not a family-held-out test
+page: 9
+quote: only accounting for chain homology and not domain homology
+tag: Caveat
+topic: Generalization
+
+The authors remove structures above 30% sequence identity, then split pseudo-randomly while balancing carbohydrate species across splits. This reduces obvious sequence redundancy, but the explicit domain-homology caveat matters: related domains or folds can remain across partitions.
+
+Read the test scores as generalization within this curated collection. They do not establish performance on entirely unseen structural families, unseen carbohydrate types, or arbitrary proteins. A family- or domain-held-out benchmark would test a stronger claim; the paper does not report that experiment.
+
+## Shared residue abstraction, different geometric biases
+page: 3
+quote: We chose a residue-level representation
+tag: Core idea
+topic: Representation
+
+Both models compress each residue to a representative position and a small set of chemical and structural features. This abstraction deliberately discards atomistic detail, motivated by limited data and the hope of tolerating some conformational change.
+
+**Voxel UNet:** place these features on a 3D grid, compress the volume, then decode spatial predictions with skip connections. It can reason over occupied space and empty pocket volume.
+
+**Equivariant graph:** keep residues as nodes and communicate through spatial-neighbor edges. Geometry is represented without grid quantization, and equivariance constrains how internal geometric quantities change under spatial transformations. Equivariance is a symmetry prior, not a guarantee of higher predictive accuracy.
+
+## Augmentation approximates a symmetry the graph builds in
+page: 9
+quote: CNNs are not rotation invariant
+tag: Method
+topic: Inductive bias
+
+A conventional grid CNN can produce different answers after the same object is rotated relative to the grid. CAPSIF:V addresses this through random rotations during training. This connects to the [SimCLR augmentation lesson](simclr/#the-core-idea-in-one-line): training views communicate which transformations should preserve the answer, although CAPSIF uses supervised labels rather than a contrastive objective.
+
+CAPSIF:G instead uses an equivariant architecture to encode geometric symmetry. These are different routes to handling orientation. This paper's aggregate scores do not isolate the contribution of rotation handling from capacity, features, or optimization.
+
+## Dice avoids the easy majority-class answer
+page: 3
+quote: chose the complement of the Dice similarity coefficient
+tag: Math
+topic: Loss
+
+With 5.2% positives, predicting every residue negative would give roughly 94.8% residue accuracy across the dataset while finding no contacts. CAPSIF instead trains with $L=1-d$, where
+
+$$
+d=\frac{2TP}{2TP+FP+FN}.
+$$
+
+For binary predictions, Dice is the positive-class F1 score: it rewards overlap while penalizing both missed contacts and extra predictions. True negatives do not enter the formula. This avoids rewarding the majority-class shortcut, but does not make the result independent of class prevalence, annotation quality, or the choice of prediction threshold.
+
+## The main test result, with precision and recall attached
+page: 5
+quote: Average metric for each method on the test set.
+tag: Result
+topic: Evaluation
+
+Table 1 reports these averages on the 162-structure test set:
+
+| Model | Dice | Precision (PPV) | Recall (sensitivity) | MCC |
+|---|---:|---:|---:|---:|
+| FTMap | 0.351 | 0.284 | 0.505 | 0.222 |
+| Kalasanty | 0.108 | 0.080 | 0.207 | -0.624 |
+| CAPSIF:V | 0.597 | 0.598 | 0.647 | 0.599 |
+| CAPSIF:G | 0.543 | 0.541 | 0.590 | 0.538 |
+
+The voxel model improves mean Dice by **0.054** over the graph model and leads on both precision and recall. Its precision of 0.598 still leaves substantial false-positive prediction. These are reported averages: applying the F1 formula to the mean precision and mean recall need not reproduce mean Dice.
+
+MCC incorporates all four confusion-matrix counts; zero indicates no correlation and one perfect agreement. The strongly negative Kalasanty MCC is reproduced as reported, not reinterpreted as a generic near-chance result. Table 1 gives point estimates without uncertainty intervals, so it does not quantify the stability of the rankings.
+
+## Coverage changes how to read the distance metric
+page: 5
+quote: only calculated for proteins that yield predictions
+tag: Caveat
+topic: Metrics
+
+The center-distance metric, DCC, measures how close the predicted region's center is to the experimental region's center. It does not measure residue overlap: a region can have a plausible center while labeling the wrong residues.
+
+Table 1 reports DCC of **4.48 Å for CAPSIF:V** and **5.85 Å for CAPSIF:G**, with prediction coverage of **94.4%** and **83.2%**, respectively. FTMap has 10.56 Å DCC at 100% coverage; Kalasanty has 14.62 Å at 90%. Because DCC excludes cases with no predictions, always read distance together with coverage.
+
+The detailed Results report CAPSIF:V success rates of **62.7% at Dice > 0.6** and **56.5% at DCC < 4 Å**. Page 8's Discussion incorrectly associates 62.7% with the distance criterion; it also associates the graph model's 55.2% with that criterion, whereas Results give 46.0% for graph DCC success. Page 5 itself says “less than 0.6 Dice” for the graph's 55.2%, conflicting with the stated success definition. Avoid treating those conflicting sentences as interchangeable evidence.
+
+## Stronger baselines on this task, not a universal leaderboard
+page: 8
+quote: Although these datasets differ from ours
+tag: Caveat
+topic: Baselines
+
+FTMap and Kalasanty are directly evaluated on the CAPSIF test set, but are **surrogate small-molecule site predictors**, whereas CAPSIF is trained specifically for this label space. The comparison supports a task-specific improvement; it does not isolate architecture from training distribution or establish superiority to carbohydrate-fine-tuned versions of those methods.
+
+The older carbohydrate-specific methods are compared across different datasets: reported MCC is 0.45 for Tsai et al. on 108 proteins, 0.45 for SPOT-Struc on 14, and 0.27 for SPRINT-CBH on 158, versus 0.599 for CAPSIF:V on 162. These are useful historical context, not a controlled head-to-head ranking. Even in the direct comparison, FTMap beats CAPSIF:V by more than 0.15 Dice in 10.9% of cases.
+
+## Why the voxel win does not settle the architecture question
+page: 8
+quote: CAPSIF:V has 102 M parameters, and CAPSIF:G has 236K parameters
+tag: Caveat
+topic: Architecture
+
+The parameter counts differ by roughly **430 times**. The implementations also use different orientation encodings and different spatial processing. This is a comparison of complete models, not a capacity-matched ablation of voxels versus graphs.
+
+The authors suggest that explicit empty-space representation helps the UNet recognize pocket geometry. That is a plausible hypothesis, not a demonstrated mechanism: the reported experiment does not separately vary access to empty space. The graph model's much smaller parameter count is likewise not, by itself, a measured comparison of runtime or memory use.
+
+## Predicted structures: similar Dice, more missing predictions
+page: 6
+quote: Metrics for CAPSIF:Voxel inputting PDB or AF2 structures.
+tag: Result
+topic: Robustness
+
+On predicted versions of the test structures, CAPSIF:V's mean Dice changes from **0.597 to 0.586**, and MCC from **0.599 to 0.598**. Those averages support some robustness to the tested structural changes.
+
+The trade-off is visible in the other metrics: precision falls from **0.598 to 0.508**, recall rises from **0.647 to 0.744**, and coverage falls from **94.4% to 85.0%**. DCC improves from **4.48 to 3.76 Å**, but is conditional on producing a prediction. A lower conditional distance alongside more complete failures is not uniformly better performance.
+
+These are paired inputs for the existing test proteins, not a new independent test population.
+
+## Confidence is not an established failure detector
+page: 8
+quote: may exist in the AF2 training set
+tag: Caveat
+topic: Generalization
+
+The authors explicitly acknowledge that the proteins used to test predicted structures may have been present in the structure predictor's training data. That limits the claim of transfer to previously unseen proteins, even though CAPSIF itself was evaluated on its held-out split.
+
+They also report that structure-prediction confidence (pLDDT) does not correlate with CAPSIF accuracy in this evaluation. High structural confidence is therefore not validated here as a reliable indicator of correct downstream residue labels.
+
+Finally, the benchmark contains known carbohydrate-binding proteins. It does not establish specificity on proteins that do not bind carbohydrates, and its single-chain construction does not cover interfaces that require multiple chains. Keep those population and structural limits attached to the headline Dice score.
