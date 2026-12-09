@@ -93,7 +93,7 @@
     "url": "https://doi.org/10.1073/pnas.2523342123",
     "license": "© 2026 the authors, CC BY 4.0",
     "added": "2026-12-09",
-    "summary": "The Gray lab follow-up: an equivariant graph model for binding residues, plus PiCAP, which asks whether a protein binds carbohydrates at all — and answers yes for 35–40% of six proteomes. No notes yet — reading copy only.",
+    "summary": "The Gray lab follow-up: an equivariant graph model for binding residues, plus PiCAP, which asks whether a protein binds carbohydrates at all — and answers yes for 35–40% of six proteomes.",
     "builds_on": [
       {
         "slug": "capsif",
