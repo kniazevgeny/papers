@@ -10,7 +10,10 @@
     "added": "2026-11-30",
     "summary": "Contrastive learning stripped to essentials: two augmented views, in-batch negatives, a projection head. The ablations became the default recipe.",
     "builds_on": [
-      { "slug": "moco", "why": "same loss; gets negatives from a huge batch instead of a queue" }
+      {
+        "slug": "moco",
+        "why": "same loss; gets negatives from a huge batch instead of a queue"
+      }
     ]
   },
   {
@@ -22,8 +25,17 @@
     "url": "https://doi.org/10.3389/fbinf.2023.1186531",
     "license": "© 2023 the authors, CC BY 4.0",
     "added": "2026-12-01",
-    "summary": "Two deep learning models that label which residues of a protein structure bind a carbohydrate. No notes yet — reading copy only.",
-    "builds_on": []
+    "summary": "Two deep learning models that label which residues of a protein structure bind a carbohydrate — one a 3D voxel U-Net, one an equivariant graph network. The notes read the benchmark carefully.",
+    "builds_on": [
+      {
+        "slug": "unet",
+        "why": "CAPSIF:V is a 3D voxel U-Net: same encoder/decoder with skip connections"
+      },
+      {
+        "slug": "egnn",
+        "why": "CAPSIF:G is an equivariant graph network built from EGCL layers"
+      }
+    ]
   },
   {
     "slug": "ulm-transcranial",
@@ -47,5 +59,67 @@
     "added": "2026-12-01",
     "summary": "Many negatives without a huge batch: a queue of past keys, encoded by a slowly updated momentum copy of the network. First to beat supervised pretraining on detection.",
     "builds_on": []
+  },
+  {
+    "slug": "unet",
+    "short": "U-Net",
+    "title": "U-Net: Convolutional Networks for Biomedical Image Segmentation",
+    "authors": "Ronneberger, Fischer, Brox",
+    "year": 2015,
+    "url": "https://arxiv.org/abs/1505.04597",
+    "pdf": "https://arxiv.org/pdf/1505.04597v1",
+    "added": "2026-12-09",
+    "summary": "Contract for context, expand for localization, and wire the matching levels together. Trained on 30 images with elastic deformation and a loss that weights the gaps between touching cells.",
+    "builds_on": []
+  },
+  {
+    "slug": "egnn",
+    "short": "EGNN",
+    "title": "E(n) Equivariant Graph Neural Networks",
+    "authors": "Satorras, Hoogeboom, Welling",
+    "year": 2021,
+    "url": "https://arxiv.org/abs/2102.09844",
+    "pdf": "https://arxiv.org/pdf/2102.09844v3",
+    "added": "2026-12-09",
+    "summary": "E(n) equivariance without spherical harmonics: squared distances go into the edge MLP, coordinates move only along the lines between nodes. The proof is two lines of cancellation.",
+    "builds_on": []
+  },
+  {
+    "slug": "capsif2",
+    "short": "CAPSIF2",
+    "title": "Predictions from deep learning propose substantial protein–carbohydrate interplay",
+    "authors": "Canner, Schnaar, Gray",
+    "year": 2026,
+    "url": "https://doi.org/10.1073/pnas.2523342123",
+    "license": "© 2026 the authors, CC BY 4.0",
+    "added": "2026-12-09",
+    "summary": "The Gray lab follow-up: an equivariant graph model for binding residues, plus PiCAP, which asks whether a protein binds carbohydrates at all — and answers yes for 35–40% of six proteomes. No notes yet — reading copy only.",
+    "builds_on": [
+      {
+        "slug": "capsif",
+        "why": "direct successor; keeps the graph architecture and drops the voxel one"
+      },
+      {
+        "slug": "egnn",
+        "why": "12 residual EGCL layers over residues, 16 nearest neighbours"
+      }
+    ]
+  },
+  {
+    "slug": "deepglycansite",
+    "short": "DeepGlycanSite",
+    "title": "Highly accurate carbohydrate-binding site prediction with DeepGlycanSite",
+    "authors": "He, Zhao, Tian, Wen, Wang, Cheng",
+    "year": 2024,
+    "url": "https://doi.org/10.1038/s41467-024-49516-2",
+    "license": "© 2024 the authors, CC BY 4.0",
+    "added": "2026-12-09",
+    "summary": "An equivariant graph network with a transformer readout, optionally conditioned on the query sugar. It nominated the residues that read the fucose of GDP-fucose on a GPCR, and mutagenesis backed part of it. No notes yet — reading copy only.",
+    "builds_on": [
+      {
+        "slug": "egnn",
+        "why": "equivariant graph layers with vector–scalar updates on both nodes and edges"
+      }
+    ]
   }
 ]
