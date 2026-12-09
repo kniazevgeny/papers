@@ -1,3 +1,4 @@
+// node tools/check.mjs                   check every paper in papers.json
 // node tools/check.mjs <slug>            check tags, quotes (found on their page) and links in a paper's notes
 // node tools/check.mjs <slug> --dump 3   print page 3 text (to pick quotes from)
 import fs from 'node:fs';
@@ -7,22 +8,35 @@ import { parseNotes, findQuote, KINDS, slugify } from '../lib.js';
 pdfjs.GlobalWorkerOptions.workerSrc = new URL('../vendor/pdfjs/pdf.worker.min.mjs', import.meta.url).href;
 const root = new URL('../', import.meta.url);
 const [slug, flag, pageArg] = process.argv.slice(2);
-const notesOf = s => parseNotes(fs.readFileSync(new URL(`${s}/notes.md`, root), 'utf8'));
-const doc = await pdfjs.getDocument({ data: new Uint8Array(fs.readFileSync(new URL(`${slug}/paper.pdf`, root))), verbosity: 0 }).promise;
-const pageItems = async n => (await (await doc.getPage(n)).getTextContent()).items.map(i => i.str + (i.hasEOL ? '\n' : ''));
+const papers = JSON.parse(fs.readFileSync(new URL('papers.json', root), 'utf8'));
+const slugs = papers.map(p => p.slug);
+const notesOf = s => {
+  const file = new URL(`${s}/notes.md`, root);
+  return fs.existsSync(file) ? parseNotes(fs.readFileSync(file, 'utf8')) : [];
+};
+// The local copy is gitignored for papers loaded from their source, so it can be missing.
+const openPdf = s => {
+  const file = new URL(`${s}/paper.pdf`, root);
+  if (!fs.existsSync(file)) return null;
+  return pdfjs.getDocument({ data: new Uint8Array(fs.readFileSync(file)), verbosity: 0 }).promise;
+};
+const pageItems = async (doc, n) => (await (await doc.getPage(n)).getTextContent()).items.map(i => i.str + (i.hasEOL ? '\n' : ''));
+const source = s => papers.find(p => p.slug === s)?.pdf;
+const missing = s => `${s}/paper.pdf is missing; download it${source(s) ? ` from ${source(s)}` : ''} to check quotes`;
 
-if (flag === '--dump') {
-  console.log((await pageItems(Number(pageArg))).join(''));
-} else {
-  const notes = notesOf(slug);
-  const papers = JSON.parse(fs.readFileSync(new URL('papers.json', root), 'utf8')).map(p => p.slug);
+async function check(slug) {
+  const notes = notesOf(slug), doc = await openPdf(slug);
   let bad = 0;
+  // A paper loaded from its source keeps no committed copy (see .gitignore), so a missing local PDF
+  // only means quotes went unchecked. Without a "pdf" source the site itself needs the file: that is an error.
+  if (!doc && source(slug)) console.log(`⚠ ${missing(slug)}`);
+  else if (!doc) { bad++; console.log(`✗ ${missing(slug)}`); }
   for (const n of notes) {
     const problems = [];
     if (n.tag && !KINDS[n.tag]) problems.push(`unknown tag "${n.tag}" (use one of: ${Object.keys(KINDS).join(', ')})`);
-    if (n.page < 1 || n.page > doc.numPages) problems.push(`page ${n.page} out of range`);
-    else if (n.quote) {
-      const m = findQuote(await pageItems(n.page), n.quote);
+    if (doc && (n.page < 1 || n.page > doc.numPages)) problems.push(`page ${n.page} out of range`);
+    else if (doc && n.quote) {
+      const m = findQuote(await pageItems(doc, n.page), n.quote);
       if (!m) problems.push('quote not found');
       else if (!m.unique) problems.push('quote matches more than once (first is used)');
     }
@@ -32,12 +46,29 @@ if (flag === '--dump') {
     }
     // [x](#note-slug), [x](paper/) and [x](paper/#note-slug)
     for (const [, p = slug, hash] of n.body.matchAll(/\]\((?:([\w-]+)\/)?(?:#([\w-]+))?\)/g)) {
-      const ok = papers.includes(p) && (!hash || (p === slug ? notes : notesOf(p)).some(t => slugify(t.title) === hash));
+      const ok = slugs.includes(p) && (!hash || (p === slug ? notes : notesOf(p)).some(t => slugify(t.title) === hash));
       if (!ok) problems.push(`broken link ${p}/${hash ? `#${hash}` : ''}`);
     }
     bad += problems.length;
     console.log(`${problems.length ? '✗' : '✓'} p${n.page} ${n.title}${problems.map(x => ` — ${x}`).join('')}`);
   }
   console.log(`${notes.length} notes, ${bad} problems`);
+  return bad;
+}
+
+if (flag === '--dump') {
+  const doc = await openPdf(slug);
+  if (doc) console.log((await pageItems(doc, Number(pageArg))).join(''));
+  else { console.error(missing(slug)); process.exitCode = 1; }
+} else if (slug && !slugs.includes(slug)) {
+  console.error(`unknown paper "${slug}" (papers.json has: ${slugs.join(', ')})`);
+  process.exitCode = 1;
+} else {
+  let bad = 0;
+  for (const s of slug ? [slug] : slugs) {
+    if (!slug) console.log(`\n${s}`);
+    bad += await check(s);
+  }
+  if (!slug) console.log(`\n${slugs.length} papers, ${bad} problems`);
   process.exitCode = bad ? 1 : 0;
 }
