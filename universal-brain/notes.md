@@ -63,7 +63,7 @@ $$
 
 then averaged within each category, then across the seven categories. The score is absolute (it does not depend on which other models were run) and is **not comparable across devices**.
 
-Foundation models are adapted four ways: linear probe, attentive probe, LoRA, full finetuning. Full finetuning is the headline. One finding holds regardless of who wins (p. 6): under a linear probe, models often keep less than half of their finetuned score, and the probe ranks them almost independently of finetuning (Kendall $\tau$ of 0.10 on EEG). It is the point made in [the SimCLR note on linear evaluation](simclr/#what-linear-evaluation-measures), now with a masked autoencoder as the case in hand.
+Foundation models are adapted four ways: linear probe, attentive probe, LoRA, full finetuning. Full finetuning is the headline. One finding holds regardless of who wins (p. 6): under a linear probe, models often keep less than half of their finetuned score, and the probe ranks them almost independently of finetuning (Kendall $\tau$ of 0.10 on EEG). It is the point made in [the SimCLR note on linear evaluation](simclr/#what-linear-evaluation-measures), now with a masked autoencoder as the case in hand ([MAE's own version of the gap](mae/#frozen-features-are-the-weak-spot)).
 
 The task selection is careful about shortcuts: fMRI tasks whose label can be read from a window's position in the run (94–100% without brain data) are excluded. [Who built and ran it](#the-benchmark-and-the-winner-share-authors) is a separate matter.
 
@@ -120,7 +120,7 @@ quote: 75 % of the brain patches of each device are masked at random
 tag: Method
 topic: Architecture
 
-The recipe is MAE (He et al., 2022) moved from image patches to brain patches.
+The recipe is [MAE](mae/#the-encoder-never-sees-a-mask-token) (He et al., 2022) moved from image patches to brain patches. The paper calls the model "a variant of a masked autoencoder".
 
 1. **Mask** 75% of the brain tokens of a window at random.
 2. **Encode** only the visible 25% (256 tokens) plus 4 register tokens, with one transformer shared by all devices.
@@ -140,7 +140,7 @@ The blocks are Llama-style (RMSNorm, SwiGLU) with bidirectional attention. Posit
 
 The model in every leaderboard is **large**, trained 4.4 times longer than the others (396,000 steps against 90,000). Downstream, the output is one embedding per brain token, pooled by an attentive probe of 4.2M parameters.
 
-Differences from image MAE: the targets are [mostly discrete codes rather than raw values](#discrete-targets-from-k-means-not-from-a-tokenizer-network), and a [second, always-masked stream](#the-supervised-part-predict-what-the-participant-saw-or-heard) carries the stimulus.
+Differences from image MAE: the targets are [mostly discrete codes rather than raw values](#discrete-targets-from-k-means-not-from-a-tokenizer-network), and a [second, always-masked stream](#the-supervised-part-predict-what-the-participant-saw-or-heard) carries the stimulus. On images, MAE itself found [normalized pixels as good as tokens](mae/#the-target-is-raw-pixels-and-only-the-hidden-ones).
 
 ## Discrete targets from k-means, not from a tokenizer network
 page: 4

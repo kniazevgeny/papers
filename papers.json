@@ -115,7 +115,9 @@
     "license": "Public PDF in MIT-licensed repo facebookresearch/universal-brain",
     "added": "2026-12-10",
     "summary": "One masked autoencoder for EEG, MEG, iEEG, fMRI and fNIRS: each sensor's half-second becomes a token placed in a shared head space. It tops the authors' own five-device benchmark, and the notes read how that is counted.",
-    "builds_on": []
+    "builds_on": [
+      { "slug": "mae", "why": "\"a variant of a masked autoencoder\": 75% of brain patches masked, encoder on the visible ones only, small decoder" }
+    ]
   },
   {
     "slug": "mocov2",
