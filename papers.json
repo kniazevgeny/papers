@@ -131,5 +131,20 @@
       { "slug": "moco", "why": "same queue and momentum encoder, unchanged" },
       { "slug": "simclr", "why": "borrows its MLP projection head and blur augmentation" }
     ]
+  },
+  {
+    "slug": "byol",
+    "short": "BYOL",
+    "title": "Bootstrap Your Own Latent: A New Approach to Self-Supervised Learning",
+    "authors": "Grill, Strub, Altché, Tallec, Richemond, … Valko",
+    "year": 2020,
+    "url": "https://arxiv.org/abs/2006.07733",
+    "pdf": "https://arxiv.org/pdf/2006.07733v3",
+    "added": "2026-12-10",
+    "summary": "No negatives at all: an online network predicts the output of a slowly averaged copy of itself, and does not collapse. The notes separate that fact from the paper's explanation of it, and from the batch-norm argument that followed.",
+    "builds_on": [
+      { "slug": "moco", "why": "the target network is MoCo's momentum encoder, kept after the queue of negatives is gone" },
+      { "slug": "simclr", "why": "same augmentations and projection head; the baseline in every ablation" }
+    ]
   }
 ]
