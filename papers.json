@@ -116,5 +116,20 @@
     "added": "2026-12-10",
     "summary": "One masked autoencoder for EEG, MEG, iEEG, fMRI and fNIRS: each sensor's half-second becomes a token placed in a shared head space. It tops the authors' own five-device benchmark, and the notes read how that is counted.",
     "builds_on": []
+  },
+  {
+    "slug": "mocov2",
+    "short": "MoCo v2",
+    "title": "Improved Baselines with Momentum Contrastive Learning",
+    "authors": "Chen, Fan, Girshick, He",
+    "year": 2020,
+    "url": "https://arxiv.org/abs/2003.04297",
+    "pdf": "https://arxiv.org/pdf/2003.04297v1",
+    "added": "2026-12-10",
+    "summary": "A two-page control experiment: SimCLR's MLP head and blur augmentation, dropped into MoCo, beat SimCLR at batch 256 on eight GPUs. The huge batch was never the point.",
+    "builds_on": [
+      { "slug": "moco", "why": "same queue and momentum encoder, unchanged" },
+      { "slug": "simclr", "why": "borrows its MLP projection head and blur augmentation" }
+    ]
   }
 ]
