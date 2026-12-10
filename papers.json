@@ -146,5 +146,20 @@
       { "slug": "moco", "why": "the target network is MoCo's momentum encoder, kept after the queue of negatives is gone" },
       { "slug": "simclr", "why": "same augmentations and projection head; the baseline in every ablation" }
     ]
+  },
+  {
+    "slug": "simsiam",
+    "short": "SimSiam",
+    "title": "Exploring Simple Siamese Representation Learning",
+    "authors": "Chen, He",
+    "year": 2020,
+    "url": "https://arxiv.org/abs/2011.10566",
+    "pdf": "https://arxiv.org/pdf/2011.10566v1",
+    "added": "2026-12-10",
+    "summary": "Two views, one shared encoder, a predictor and a stop-gradient: no negatives, no momentum encoder, no large batch. The notes sort what the paper derives, what it shows by experiment, and what stays a hypothesis.",
+    "builds_on": [
+      { "slug": "byol", "why": "BYOL without the momentum encoder: same predictor and loss, target from the same network" },
+      { "slug": "simclr", "why": "SimCLR without negatives: one weight-shared encoder on two views" }
+    ]
   }
 ]

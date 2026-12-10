@@ -93,7 +93,7 @@ If both moved downhill on $\mathcal{L}$, the pair would slide to the collapsed m
 
 That makes "the loss has a collapsed minimum" a weaker statement than it sounds. A minimum only attracts a procedure that descends. It does not make collapse impossible, and the paper says so: the dynamics "still admit undesirable equilibria", which were not observed in practice.
 
-This framing is where SimSiam starts. It asks which part matters, the missing gradient or the slow averaging, and finds it is the missing gradient.
+This framing is where [SimSiam](simsiam/) starts. It asks which part matters, the missing gradient or the slow averaging, and finds it is the missing gradient.
 
 ## Collapse is the worst point for the online network
 page: 5
@@ -138,7 +138,7 @@ This inconspicuous line became the centre of an argument after the paper came ou
 
 **The reply (October 2020).** The BYOL authors' follow-up, "BYOL works even without batch statistics" (arXiv 2010.10241), replaced BN with group normalization plus weight standardization, which use no batch statistics, and reported 73.9% against 74.3% with BN. So batch statistics are not required. Their reading of the failure without any normalization: BN was compensating for a poor initialization, not supplying negatives.
 
-**Independent evidence.** SimSiam keeps BN exactly as it is, removes only the stop-gradient, and collapses. BN on its own does not prevent collapse.
+**Independent evidence.** [SimSiam](simsiam/#batch-norm-does-not-explain-it-either) keeps BN exactly as it is, removes only the stop-gradient, and collapses. BN on its own does not prevent collapse.
 
 **Where that leaves things.** "BN is a hidden contrastive loss" does not hold as stated. What survives is narrower: these methods are sensitive to normalization and initialization, and BN is one of several ways to get that right. Why the dynamics avoid collapse was later analysed for linear networks (Tian, Chen and Ganguli, 2021, arXiv 2102.06810), where the predictor, the stop-gradient, the moving average and weight decay each have a role. For deep networks it remains an empirical fact with partial theory.
 
@@ -170,7 +170,7 @@ Beyond the probe:
 Two things about how the number was produced:
 
 - The probe's learning rate was chosen on 10,009 images held out from the *training* set, and accuracy is then reported on the official validation set. That is cleaner than tuning on the reported set, as [MoCo v2 does for its temperature](mocov2/#the-head-only-pays-off-after-retuning-the-temperature).
-- The run is 1000 epochs at batch 4096 on 512 TPU cores. The rows above differ in epochs, batch size and augmentation, each taken from its own paper. SimSiam's reproduction table reruns them under one protocol, and BYOL still leads at long schedules.
+- The run is 1000 epochs at batch 4096 on 512 TPU cores. The rows above differ in epochs, batch size and augmentation, each taken from its own paper. [SimSiam's reproduction table](simsiam/#the-comparison-table-is-a-reproduction) reruns them under one protocol, and BYOL still leads at long schedules.
 
 ## Batch size: flat down to 256
 page: 8
@@ -277,4 +277,4 @@ What this changes:
 
 - The moving average is **not what prevents collapse**. A fast predictor does it too. In this table the average is worth about 6 points of accuracy.
 - It qualifies the main-text ablations, where removing the target network looks fatal. Table 5b's version also lets gradients into the second branch, and Table 5a's keeps the predictor at the default learning rate.
-- The 5.5% row is BYOL with only a stop-gradient left. SimSiam, written at the same time, is that configuration made to work: 68.1% at 100 epochs, with a different optimizer, different head normalization and a constant predictor learning rate.
+- The 5.5% row is BYOL with only a stop-gradient left. [SimSiam](simsiam/), written at the same time, is that configuration made to work: 68.1% at 100 epochs, with a different optimizer, different head normalization and a constant predictor learning rate.

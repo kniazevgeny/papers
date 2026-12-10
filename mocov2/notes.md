@@ -111,7 +111,7 @@ The quoted 5.6-point gap compares 510 negatives with 65,536, so it mostly restat
 How controlled is it? Less than the ablation table:
 
 - The SimCLR rows are SimCLR's published numbers, with its own optimizer (LARS), temperature and stronger color distortion. Nothing was rerun.
-- "Epoch" does not cost the same in both. SimCLR's loss uses both views of each image as anchors. MoCo v2 computes one query per image. The later SimSiam paper symmetrizes MoCo v2's loss and gets 69.9% at 200 epochs instead of 67.5%.
+- "Epoch" does not cost the same in both. SimCLR's loss uses both views of each image as anchors. MoCo v2 computes one query per image. The later [SimSiam paper](simsiam/#the-comparison-table-is-a-reproduction) symmetrizes MoCo v2's loss and gets 69.9% at 200 epochs instead of 67.5%.
 
 The second point works against MoCo v2 if anything, so the conclusion stands: with the same recipe, the queue matches a huge batch.
 
@@ -133,4 +133,4 @@ At equal batch the end-to-end variant is still about 50% heavier in memory and 2
 
 The "end-to-end" rows are the authors' PyTorch reimplementation, standing in for SimCLR's TPU code, and the 93 GB figure is an extrapolation.
 
-"Accessible" is relative. By the table's own rate, the 800-epoch run behind 71.1% takes about 212 hours, close to nine days on eight GPUs. That is within reach of a university lab, which SimCLR's 32–128 TPU cores were not, and one 8-GPU machine became the budget that SimSiam and other later papers from this group assume.
+"Accessible" is relative. By the table's own rate, the 800-epoch run behind 71.1% takes about 212 hours, close to nine days on eight GPUs. That is within reach of a university lab, which SimCLR's 32–128 TPU cores were not, and one 8-GPU machine became the budget that [SimSiam](simsiam/) and other later papers from this group assume.
