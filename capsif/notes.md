@@ -63,6 +63,8 @@ Both models compress each residue to a representative position and a small set o
 
 **Equivariant graph:** keep residues as nodes and communicate through spatial-neighbor edges. Geometry is represented without grid quantization, and equivariance constrains how internal geometric quantities change under spatial transformations. Equivariance is a symmetry prior, not a guarantee of higher predictive accuracy.
 
+![The same made-up 2D pocket, seen both ways. CAPSIF:V places each residue, by its Cβ atom (Cα for glycine), in a 2 Å voxel of a 3D grid; CAPSIF:G links residues within 12 Å of each other. Sizes here are schematic.](anim/voxel-vs-graph.webm)
+
 ## Augmentation approximates a symmetry the graph builds in
 page: 9
 quote: CNNs are not rotation invariant
@@ -72,6 +74,8 @@ topic: Inductive bias
 A conventional grid CNN can produce different answers after the same object is rotated relative to the grid. CAPSIF:V addresses this through random rotations during training. This connects to the [SimCLR augmentation lesson](simclr/#the-core-idea-in-one-line): training views communicate which transformations should preserve the answer, although CAPSIF uses supervised labels rather than a contrastive objective.
 
 CAPSIF:G instead uses an equivariant architecture to encode geometric symmetry. These are different routes to handling orientation. This paper's aggregate scores do not isolate the contribution of rotation handling from capacity, features, or optimization.
+
+![The same made-up pocket, turning. The grid stays axis-aligned, so different voxels fill; CAPSIF:V trains on random rotations to cope. The graph keeps its edges and distances, so an equivariant network's per-residue output (circled, also made up) turns with the input by construction: a symmetry prior, not a guarantee of accuracy.](anim/rotation.webm)
 
 ## Dice avoids the easy majority-class answer
 page: 3
@@ -103,6 +107,8 @@ Table 1 reports these averages on the 162-structure test set:
 | CAPSIF:G | 0.543 | 0.541 | 0.590 | 0.538 |
 
 The voxel model improves mean Dice by **0.054** over the graph model and leads on both precision and recall. Its precision of 0.598 still leaves substantial false-positive prediction. These are reported averages: applying the F1 formula to the mean precision and mean recall need not reproduce mean Dice.
+
+![Two made-up proteins. A predicts half of the true site and nothing else; B predicts the whole site and as many extra residues. Each scores Dice 0.67, so the mean Dice is 0.67. Mean precision and mean recall are both 0.75, and the F1 of those two means is 0.75: a different number.](anim/dice.webm)
 
 MCC incorporates all four confusion-matrix counts; zero indicates no correlation and one perfect agreement. The strongly negative Kalasanty MCC is reproduced as reported, not reinterpreted as a generic near-chance result. Table 1 gives point estimates without uncertainty intervals, so it does not quantify the stability of the rankings.
 

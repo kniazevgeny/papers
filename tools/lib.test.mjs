@@ -1,7 +1,13 @@
 // node --test tools/lib.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parseNotes, findQuote } from '../lib.js';
+import { parseNotes, findQuote, clipFiles } from '../lib.js';
+
+test('clipFiles names the three files of a clip, and leaves ordinary images alone', () => {
+  assert.deepEqual(clipFiles('anim/dice.webm'), ['anim/dice.webm', 'anim/dice.mp4', 'anim/dice.png']);
+  assert.equal(clipFiles('figure.png'), null);
+  assert.equal(clipFiles('crop:3/0.1,0.2,0.5,0.3'), null);
+});
 
 test('findQuote spans items, line-break hyphens, ligatures and math italics', () => {
   const pieces = ['We simplify con-', '', 'trastive self-', 'super', 'vised ﬁne tuning of 𝑥 here'];

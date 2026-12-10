@@ -1,5 +1,5 @@
 import * as pdfjs from './vendor/pdfjs/pdf.min.mjs';
-import { parseNotes, findQuote, KINDS, kindColor, slugify } from './lib.js';
+import { parseNotes, findQuote, KINDS, kindColor, slugify, clipFiles } from './lib.js';
 
 pdfjs.GlobalWorkerOptions.workerSrc = new URL('./vendor/pdfjs/pdf.worker.min.mjs', import.meta.url).href;
 
@@ -355,24 +355,38 @@ function makeCard(note) {
 
 // Images: ![caption](file.png) from the paper folder, or ![caption](crop:PAGE/x,y,w,h), a region of
 // this paper's PDF in page fractions (find them with tools/where.mjs), rendered sharp from the PDF.
+// Clips: ![caption](anim/name.webm), a short looping animation (see clipFiles in lib.js).
 function renderBody(note, base, doc) {
   const body = note.card.querySelector('.card-body');
-  body.innerHTML = renderMarkdown(note.body).replace(/src="crop:/g, 'data-crop="'); // never fetched as a URL
+  // Paths are set below: a bare src would be fetched at once, as written and relative to <base> (the library folder).
+  body.innerHTML = renderMarkdown(note.body).replace(/<img src="/g, '<img data-src="');
+  const at = f => (/^([a-z]+:|\/)/i.test(f) ? f : base + f); // a bare path is a file in the paper's folder
   for (const img of body.querySelectorAll('img')) {
-    const src = img.getAttribute('src') || '', crop = (img.dataset.crop || '').match(/^(\d+)\/([\d.]+),([\d.]+),([\d.]+),([\d.]+)$/);
-    const fig = el('figure'), p = img.parentElement;
+    const src = img.dataset.src || '', crop = src.match(/^crop:(\d+)\/([\d.]+),([\d.]+),([\d.]+),([\d.]+)$/);
+    const fig = el('figure'), p = img.parentElement, clip = clipFiles(src);
     (p.tagName === 'P' && p.childNodes.length === 1 ? p : img).replaceWith(fig);
     if (crop) fig.append(cropCanvas(doc, ...crop.slice(1).map(Number)));
+    else if (clip) fig.append(clipVideo(clip.map(at)));
     else {
-      if (!/^([a-z]+:|\/)/i.test(src)) img.src = base + src;
+      img.src = at(src);
       fig.append(img);
     }
-    if (img.alt) fig.append(el('figcaption', '', img.alt));
+    // A clip is a simplified drawing; say so, so it is never read as the paper's own figure or data.
+    const caption = [clip && 'Illustration, not data from the paper.', img.alt].filter(Boolean).join(' ');
+    if (caption) fig.append(el('figcaption', '', caption));
   }
   for (const a of body.querySelectorAll('a[href^="http"]')) a.target = '_blank';
   // <base href="../"> would send #note links to the library; keep them on this page.
   for (const a of body.querySelectorAll('a[href^="#"]')) a.setAttribute('href', location.pathname + a.getAttribute('href'));
   note.rendered = true;
+}
+
+function clipVideo([webm, mp4, poster]) {
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches; // then: the poster, and controls to play on request
+  // defaultMuted is the muted attribute: some browsers look at it, not at the property, before they autoplay.
+  const v = Object.assign(el('video'), { muted: true, defaultMuted: true, loop: true, playsInline: true, poster, autoplay: !still, controls: still });
+  for (const [src, type] of [[webm, 'video/webm'], [mp4, 'video/mp4']]) v.append(Object.assign(el('source'), { src, type }));
+  return v;
 }
 
 function cropCanvas(doc, n, x, y, w, h) {

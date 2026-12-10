@@ -9,6 +9,7 @@
 //   <blank line>
 //   Markdown body with $math$ / $math$. Use ### or deeper for headings inside a body.
 //   Link another note with [text](#note-title-slug), another paper with [text](other-slug/#note-title-slug).
+//   Embed a looping clip with ![caption](anim/name.webm); see clipFiles below.
 
 // A fixed set of note kinds, so a color means the same thing in every paper.
 export const KINDS = {
@@ -23,6 +24,11 @@ export const kindColor = tag => KINDS[tag] || '#9a968c';
 
 // "Why throw away the projection head?" -> "why-throw-away-the-projection-head"
 export const slugify = s => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+
+// A clip is an image whose path ends in .webm: ![caption](anim/name.webm). It is rendered offline
+// (anim-src/) into three files side by side: name.webm, name.mp4 (for browsers without WebM) and
+// name.png (its first frame, the poster). Returns those paths, or null for an ordinary image.
+export const clipFiles = src => (src.endsWith('.webm') ? ['.webm', '.mp4', '.png'].map(ext => src.slice(0, -5) + ext) : null);
 
 export function parseNotes(md) {
   return md.split(/^## /m).slice(1).map(block => {
