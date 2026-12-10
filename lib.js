@@ -10,6 +10,7 @@
 //   Markdown body with $math$ / $math$. Use ### or deeper for headings inside a body.
 //   Link another note with [text](#note-title-slug), another paper with [text](other-slug/#note-title-slug).
 //   Embed a looping clip with ![caption](anim/name.webm); see clipFiles below.
+//   Don't reproduce the paper's tables or figures in a card, the page is beside it; keep only the numbers the point needs.
 
 // A fixed set of note kinds, so a color means the same thing in every paper.
 export const KINDS = {

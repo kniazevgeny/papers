@@ -24,12 +24,7 @@ topic: Bootstrapping
 
 Take a network with random weights and freeze it. Train a second network to predict the first one's output on a *different augmented view* of the same image. No labels, no negatives.
 
-| | ImageNet linear probe |
-|---|---:|
-| the frozen random network | 1.4% |
-| the network trained to predict it | 18.8% |
-
-The student ends up far better than its teacher. The paper reports the number without analysing it. A plausible reading: the student has to give the same answer for every crop and color change of an image, so it must find what those views share, which the random teacher never had to.
+On the ImageNet linear probe, the student ends up far better than its teacher: 18.8% against 1.4%. The paper reports the number without analysing it. A plausible reading: the student has to give the same answer for every crop and color change of an image, so it must find what those views share, which the random teacher never had to.
 
 If a bad target yields a better network, use that network as the next target, and repeat. That loop is the "bootstrap" in the name. BYOL makes it continuous: the target is a slow moving average of the network being trained, so it improves a little after every step.
 
@@ -148,18 +143,7 @@ quote: which is a 1.3% (resp. 0.5%) improvement over the previous self-supervise
 tag: Result
 topic: Evaluation
 
-Linear probe on ImageNet, standard ResNet-50:
-
-| | top-1 |
-|---|---:|
-| SimCLR | 69.3 |
-| MoCo v2 | 71.1 |
-| InfoMin Aug. | 73.0 |
-| **BYOL** | **74.3** |
-| supervised (SimCLR's baseline) | 76.5 |
-| supervised (stronger baseline) | 78.9 |
-
-The supervised gap at equal size shrinks to 2.2 points, or 4.6 against the better-trained baseline, which the authors quote themselves.
+Table 1 is the linear probe on ImageNet with a standard ResNet-50. The quoted gains are over InfoMin Aug. (73.0 top-1, 91.1 top-5); SimCLR and MoCo v2 sit at 69.3 and 71.1. The supervised gap at equal size shrinks to 2.2 points against SimCLR's supervised baseline (76.5), or 4.6 against the better-trained one (78.9), which the authors quote themselves.
 
 Beyond the probe:
 
@@ -170,7 +154,7 @@ Beyond the probe:
 Two things about how the number was produced:
 
 - The probe's learning rate was chosen on 10,009 images held out from the *training* set, and accuracy is then reported on the official validation set. That is cleaner than tuning on the reported set, as [MoCo v2 does for its temperature](mocov2/#the-head-only-pays-off-after-retuning-the-temperature).
-- The run is 1000 epochs at batch 4096 on 512 TPU cores. The rows above differ in epochs, batch size and augmentation, each taken from its own paper. [SimSiam's reproduction table](simsiam/#the-comparison-table-is-a-reproduction) reruns them under one protocol, and BYOL still leads at long schedules.
+- The run is 1000 epochs at batch 4096 on 512 TPU cores. The other rows of Table 1 differ in epochs, batch size and augmentation, each taken from its own paper. [SimSiam's reproduction table](simsiam/#the-comparison-table-is-a-reproduction) reruns them under one protocol, and BYOL still leads at long schedules.
 
 ## Batch size: flat down to 256
 page: 8
@@ -178,17 +162,12 @@ quote: the performance of BYOL remains stable over a wide range of batch sizes f
 tag: Result
 topic: Batch size
 
-| batch | 4096 | 1024 | 256 | 128 | 64 |
-|---|---:|---:|---:|---:|---:|
-| BYOL | 72.5 | 72.2 | 71.8 | 69.6 | 59.7 |
-| SimCLR (their reproduction) | 67.9 | 67.4 | 64.3 | 63.6 | 59.2 |
-
-(300 epochs, Table 16 on page 26.) SimCLR loses 3.6 points going from 4096 to 256, because the batch is its supply of negatives. BYOL loses 0.7. With no negatives, the batch is just a batch.
+Figure 3a plots the drop in accuracy as the batch shrinks from 4096, for BYOL and the authors' SimCLR reproduction, at 300 epochs (the values are in Table 16, page 26). SimCLR loses 3.6 points going from 4096 to 256 (67.9 to 64.3), because the batch is its supply of negatives. BYOL loses 0.7 (72.5 to 71.8). With no negatives, the batch is just a batch.
 
 Three qualifications:
 
 - Small batches are run by **accumulating gradients** over $N$ steps, so the optimizer still takes large-batch steps. The only thing that actually sees fewer images is batch normalization, and the authors attribute the drop below 256 to it.
-- At batch 64 the two methods are level. "Robust to batch size" means robust above about 256.
+- At batch 64 the two methods are level, 59.7 and 59.2. "Robust to batch size" means robust above about 256.
 - A small batch is not a small budget. The separate batch-512 run (73.7%, Appendix G) took about four days on 64 TPU cores.
 
 ## Less sensitive to augmentation, not free of it
@@ -197,11 +176,7 @@ quote: When image augmentations are reduced to mere random crops, BYOL still dis
 tag: Caveat
 topic: Augmentation
 
-| | BYOL | SimCLR (their reproduction) |
-|---|---:|---:|
-| full augmentation | 72.5 | 67.9 |
-| no color jitter or grayscale | 63.4 | 45.7 |
-| crops only | 59.4 | 40.3 |
+Figure 3b removes augmentations one by one, for BYOL and the authors' SimCLR reproduction (values in Table 17, page 26). With crops only, BYOL falls from 72.5 to 59.4 and SimCLR from 67.9 to 40.3. Most of SimCLR's loss comes from dropping color jitter and grayscale alone, which leaves it at 45.7.
 
 [SimCLR needs color distortion](simclr/#crop-color-is-the-crucial-pair) because two crops of one photo share a color histogram, and matching histograms is enough to pick the positive out of a batch. BYOL has no batch of candidates to pick from. The authors' explanation is that it is rewarded for keeping anything the target encodes, shortcut or not.
 
@@ -215,19 +190,13 @@ quote: There is a trade-off between updating the targets too often and updating 
 tag: Result
 topic: Target network
 
-| target | $\tau$ | top-1 (300 ep) |
-|---|---:|---:|
-| fixed random network | 1 | 18.8 |
-| moving average | 0.999 | 69.8 |
-| moving average | 0.99 | **72.5** |
-| moving average | 0.9 | 68.4 |
-| copy of the online network each step | 0 | 0.3 |
+Table 5a sweeps the target decay rate $\tau$ at 300 epochs, from a fixed random network ($\tau = 1$) to a copy of the online network at every step ($\tau = 0$). Everything from 0.9 to 0.999 trains (68.4–72.5, best at 0.99); $\tau = 0$ gives 0.3%.
 
 Put this next to [MoCo's momentum ablation](moco/#momentum-ablation-slow-is-essential). The shape is the same: a broad plateau of slow updates, and failure at $\tau = 0$.
 
 The reasons given differ. In MoCo a fast key encoder makes the queue inconsistent. Here there is no queue. The paper's account is that a jumpy target is one the predictor cannot keep up with, which is the assumption behind [the variance argument](#collapse-is-the-worst-point-for-the-online-network).
 
-The top row is [the experiment that motivated the method](#the-observation-that-started-it): a target that never improves is stable and caps the result at 18.8%.
+The $\tau = 1$ row is [the experiment that motivated the method](#the-observation-that-started-it): a target that never improves is stable and caps the result at 18.8%.
 
 ## Predictor and target network are both needed
 page: 9
@@ -237,20 +206,9 @@ topic: Ablations
 
 Table 5b writes SimCLR and BYOL as two corners of one family: a weight $\beta$ on the negative term (1 for SimCLR, 0 for BYOL), with or without a predictor, with or without a target network.
 
-| predictor | target network | negatives | top-1 |
-|:-:|:-:|:-:|---:|
-| ✓ | ✓ | no | **72.5** (BYOL) |
-| ✓ | ✓ | yes | 70.9 |
-| | ✓ | yes | 70.7 |
-| | | yes | 69.4 (SimCLR) |
-| ✓ | | yes | 69.1 |
-| ✓ | | no | 0.3 |
-| | ✓ | no | 0.2 |
-| | | no | 0.1 |
-
 - **With negatives, every variant trains** (69–71%). Negatives are a sufficient defence against collapse, whatever else is attached.
-- **Without them, both additions are required.** Either one alone gives chance accuracy.
-- **Negatives do not help BYOL.** Added back untuned they cost 1.6 points. With a retuned temperature they match it (72.7% in Table 18, page 27) and do not beat it.
+- **Without them, both additions are required.** Either one alone gives chance accuracy (0.2–0.3%); with both, it is BYOL at 72.5.
+- **Negatives do not help BYOL.** Added back untuned they cost 1.6 points (70.9). With a retuned temperature they match it (72.7% in Table 18, page 27) and do not beat it.
 - **A target network helps SimCLR too**, with the number of negatives unchanged: 69.4 → 70.7. The text calls this +1.6, though these two rows differ by 1.3.
 
 One detail of the setup matters for the next note. "No target network" here means the second branch is the online network itself, *with gradients flowing through it*. The case of the same weights with the gradient stopped is only in the appendix.
@@ -261,20 +219,10 @@ quote: we can remove the target network without collapse by making the predictor
 tag: Result
 topic: Collapse
 
-[The paper's argument](#collapse-is-the-worst-point-for-the-online-network) gives the moving average one job: keep the predictor close to optimal. If so, another way of keeping it optimal should also work. Version 3 of the paper tests this with the target set to a plain copy of the online network, gradient stopped:
-
-| target = stop-gradient copy of online | top-1 (300 ep) |
-|---|---:|
-| nothing else changed | 5.5 |
-| predictor learning rate ×2 | 62.8 |
-| predictor learning rate ×10 | 66.6 |
-| predictor solved in closed form on each batch (linear) | 52.5 |
-| BYOL with the moving average | 72.5 |
-
-(Table 21 on page 31, and the text on this page. Table 5a lists 0.3% for what reads as the same setting as the first row. It fails either way.) Raising the projector's learning rate as well undoes the effect, so it is specifically the predictor that must run ahead.
+[The paper's argument](#collapse-is-the-worst-point-for-the-online-network) gives the moving average one job: keep the predictor close to optimal. If so, another way of keeping it optimal should also work. Version 3 of the paper tests this with the target set to a plain copy of the online network, gradient stopped, at 300 epochs. With nothing else changed that gives 5.5%. Multiplying the predictor's learning rate by 10 brings it to 66.6% (Table 21, page 31), and solving a linear predictor in closed form on each batch to 52.5% (the text on this page). Table 5a lists 0.3% for what reads as the same setting as the 5.5% run; it fails either way. Raising the projector's learning rate as well undoes the effect (Table 22), so it is specifically the predictor that must run ahead.
 
 What this changes:
 
-- The moving average is **not what prevents collapse**. A fast predictor does it too. In this table the average is worth about 6 points of accuracy.
+- The moving average is **not what prevents collapse**. A fast predictor does it too. Against BYOL's 72.5, the average is worth about 6 points of accuracy.
 - It qualifies the main-text ablations, where removing the target network looks fatal. Table 5b's version also lets gradients into the second branch, and Table 5a's keeps the predictor at the default learning rate.
 - The 5.5% row is BYOL with only a stop-gradient left. [SimSiam](simsiam/), written at the same time, is that configuration made to work: 68.1% at 100 epochs, with a different optimizer, different head normalization and a constant predictor learning rate.

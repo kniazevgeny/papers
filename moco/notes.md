@@ -85,11 +85,7 @@ quote: at the extreme of no momentum (m is 0), the training loss oscillates and 
 tag: Result
 topic: Training
 
-| $m$ | 0 | 0.9 | 0.99 | 0.999 | 0.9999 |
-|---|---|---|---|---|---|
-| accuracy | fails | 55.2 | 57.8 | 59.0 | 58.9 |
-
-$m = 0$ means "copy the query encoder every step" — the queue then holds keys from 256 different encoders, and training doesn't converge at all. Anything from 0.99 to 0.9999 works. A clean demonstration that **consistency** is the property that matters, not just size.
+The small table on this page runs $m$ from 0 to 0.9999. $m = 0$ means "copy the query encoder every step" — the queue then holds keys from 256 different encoders, and training doesn't converge at all. Anything from 0.99 to 0.9999 works (57.8–59.0); even 0.9 already costs almost 4 points (55.2 against 59.0 at the default 0.999). A clean demonstration that **consistency** is the property that matters, not just size.
 
 ## Shuffling BN: the same leak SimCLR found
 page: 4

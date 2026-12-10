@@ -50,15 +50,9 @@ quote: Without stop-gradient it degenerates immediately
 tag: Core idea
 topic: Collapse
 
-Figure 2 is the paper's central experiment. Two runs share the architecture, the hyperparameters and the batch norm. One has `detach()`, the other does not.
+Figure 2 is the paper's central experiment. Two runs share the architecture, the hyperparameters and the batch norm. One has `detach()`, the other does not. Without it, the loss hits $-1$, its minimum, almost at once, and the linear probe scores 0.1% against 67.7%.
 
-| | with stop-gradient | without |
-|---|---:|---:|
-| training loss | falls slowly | hits $-1$, the minimum, almost at once |
-| std of the normalized output | near $1/\sqrt{d}$ | 0 |
-| ImageNet linear probe | 67.7 ± 0.1 | 0.1 |
-
-The middle row is the diagnostic to remember. If outputs were spread evenly over the unit sphere in $d$ dimensions, each coordinate would have standard deviation about $1/\sqrt{d}$ (0.022 for $d = 2048$). A standard deviation of zero means every image maps to the same vector. Checking it tells collapse apart from a run that merely diverged, which also scores 0.1% (footnote 4 on page 4).
+The middle plot is the diagnostic to remember: the standard deviation of the normalized output, which stays near $1/\sqrt{d}$ with stop-gradient and drops to 0 without. If outputs were spread evenly over the unit sphere in $d$ dimensions, each coordinate would have standard deviation about $1/\sqrt{d}$ (0.022 for $d = 2048$). A standard deviation of zero means every image maps to the same vector. Checking it tells collapse apart from a run that merely diverged, which also scores 0.1% (footnote 4 on page 4).
 
 What the experiment licenses:
 
@@ -86,14 +80,7 @@ $$
 
 the gradient of the plain loss with no stop-gradient, at half the step size. So the symmetric loss without a predictor *is* the collapsing case, and Table 1 confirms it at 0.1%.
 
-| predictor $h$ | top-1 |
-|---|---:|
-| trained, lr decayed (baseline) | 67.7 |
-| removed | 0.1 |
-| frozen at random initialization | 1.5 |
-| trained, lr held constant | 68.1 |
-
-The frozen row fails differently: the loss stays high and nothing converges, which is not collapse. The last row is the best one. The predictor has to keep tracking the current representation, which matches [BYOL's finding](byol/#the-moving-average-turns-out-to-be-optional) that the predictor must stay near-optimal.
+The table's other two rows matter too. A predictor frozen at random initialization (1.5%) fails differently: the loss stays high and nothing converges, which is not collapse. A predictor trained with its learning rate held constant instead of decayed is the best variant, 68.1 against the baseline's 67.7. The predictor has to keep tracking the current representation, which matches [BYOL's finding](byol/#the-moving-average-turns-out-to-be-optional) that the predictor must stay near-optimal.
 
 The derivation covers only the symmetrized loss. For the one-sided loss, the need for $h$ is an observation.
 
@@ -103,9 +90,7 @@ quote: Our method works reasonably well over this wide range of batch sizes
 tag: Result
 topic: Batch size
 
-| batch | 64 | 128 | 256 | 512 | 1024 | 2048 | 4096 |
-|---|---:|---:|---:|---:|---:|---:|---:|
-| top-1 | 66.1 | 67.3 | 68.1 | 68.1 | 68.0 | 67.9 | 64.0 |
+Table 2 sweeps the batch from 64 to 4096. Accuracy is flat at 67.9–68.1 from 256 to 2048, and drops to 66.1 at 64 and 64.0 at 4096.
 
 With no negatives, the batch is not a source of anything, as in [BYOL](byol/#batch-size-flat-down-to-256). Two differences make this the stronger demonstration:
 
@@ -122,14 +107,7 @@ quote: we have seen no evidence that BN helps to prevent collapsing
 tag: Result
 topic: Collapse
 
-This section bears on [the argument that batch norm acts as hidden negatives](byol/#the-batch-norm-debate), which was circulating at the time.
-
-| BN in the two MLP heads | top-1 | what happens |
-|---|---:|---|
-| none | 34.6 | trains poorly, no collapse |
-| hidden layers only | 67.4 | |
-| + projector output (default) | 68.1 | |
-| + predictor output | unstable | loss oscillates, no collapse |
+This section bears on [the argument that batch norm acts as hidden negatives](byol/#the-batch-norm-debate), which was circulating at the time. Table 3 varies where the two MLP heads have BN: none at all gives 34.6%, against 68.1% for the default, and BN on the predictor output too makes training unstable, again without collapse.
 
 Two facts carry the argument:
 
@@ -204,13 +182,7 @@ topic: Hypothesis
 
 A hypothesis earns something when it predicts that a *different* algorithm should also work. Two are tried.
 
-**Take many network steps per target update.** If SimSiam alternates every step, alternating less often should be fine. Targets are computed once, cached, and used for $k$ SGD steps:
-
-| network steps per target update | 1 (SimSiam) | 10 | 100 | one epoch |
-|---|---:|---:|---:|---:|
-| top-1 | 68.1 | 68.7 | 68.9 | 67.0 |
-
-All train, and 10 and 100 are slightly better. Targets as stale as a full epoch still work.
+**Take many network steps per target update.** If SimSiam alternates every step, alternating less often should be fine. Targets are computed once, cached, and used for $k$ SGD steps. All variants in the small table train, and 10 and 100 steps are slightly better than SimSiam's 1 (68.9 at 100 against 68.1). Targets as stale as a full epoch still work, at 67.0.
 
 **Replace the predictor with an actual average.** If $h$ stands in for the mean over augmentations, keeping a running mean of each image's embedding should make $h$ unnecessary. With a per-image moving average (momentum 0.8) and **no predictor**: 55.0%. Without the average and without the predictor: 0.1%.
 
@@ -247,17 +219,9 @@ quote: All competitors are from our reproduction
 tag: Result
 topic: Evaluation
 
-ImageNet linear probe, ResNet-50, every method rerun by these authors with two 224-pixel views:
+Table 4 is an ImageNet linear probe on ResNet-50, every method rerun by these authors with two 224-pixel views.
 
-| | batch | 100 ep | 200 ep | 400 ep | 800 ep |
-|---|---:|---:|---:|---:|---:|
-| SimCLR | 4096 | 66.5 | 68.3 | 69.8 | 70.4 |
-| MoCo v2 | 256 | 67.4 | 69.9 | 71.0 | 72.2 |
-| BYOL | 4096 | 66.5 | 70.6 | 73.2 | **74.3** |
-| SwAV | 4096 | 66.5 | 69.1 | 70.7 | 71.8 |
-| **SimSiam** | 256 | **68.1** | 70.0 | 70.8 | 71.3 |
-
-- SimSiam is **best at 100 epochs and fourth of five at 800**. It learns fast and levels off early.
+- SimSiam is **best at 100 epochs and fourth of five at 800**: 68.1 against 66.5–67.4 for the others, then 71.3 against BYOL's 74.3 and MoCo v2's 72.2. It learns fast and levels off early.
 - BYOL ends 3 points ahead. The two differ in more than the momentum encoder (batch size, optimizer, heads), so this bounds what the moving average is worth more than it measures it. The authors' own wording is that it "may be beneficial for accuracy".
 - "Competitive" in the abstract is fair. "Simplest" is the claim that holds without qualification.
 

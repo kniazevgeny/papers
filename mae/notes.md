@@ -56,13 +56,8 @@ After pretraining the decoder is thrown away, and the encoder is run on all 196 
 
 BERT and BEiT feed mask tokens to the encoder. Moving them to the decoder pays twice (Tables 1c and 2, page 5):
 
-| encoder input | fine-tune | linear probe | pretraining time, ViT-L |
-|---|---:|---:|---:|
-| all 196 tokens, with mask tokens | 84.2 | 59.6 | 42.4 h |
-| 49 visible tokens only | **84.9** | **73.5** | **15.4 h** |
-
-- **Speed.** A quarter of the tokens means a quarter of the MLP work and a sixteenth of the attention pairs. The whole run is 2.8 times faster, and uses much less memory.
-- **Accuracy.** An encoder trained on inputs that are three-quarters mask tokens is then used on inputs with none. Removing them closes that train/use mismatch, worth 14 points on the linear probe.
+- **Speed.** A quarter of the tokens means a quarter of the MLP work and a sixteenth of the attention pairs. The whole ViT-L run is 2.8 times faster (15.4 h against 42.4 h), and uses much less memory.
+- **Accuracy.** An encoder trained on inputs that are three-quarters mask tokens is then used on inputs with none. Removing them closes that train/use mismatch, worth 14 points on the linear probe (73.5 against 59.6), and 0.7 on fine-tuning.
 
 One mismatch remains, and this is my observation, not the paper's. In pretraining the encoder only ever sees 49 scattered patches, and afterwards it gets all 196. Fine-tuning can absorb that. A frozen encoder cannot, which may be part of [why frozen features lag](#frozen-features-are-the-weak-spot).
 
@@ -78,19 +73,10 @@ $$
 \mathcal{L} = \frac{1}{|M|} \sum_{i \in M} \big\lVert \hat x_i - \tilde x_i \big\rVert_2^2, \qquad \tilde x_i = \frac{x_i - \mu_i}{\sigma_i}
 $$
 
-$\mu_i$ and $\sigma_i$ are the mean and standard deviation of that patch's own pixels. This per-patch normalization is the variant behind the headline results (the ablation tables use plain pixels). It takes each patch's brightness and contrast out of the target and leaves its local structure.
+$\mu_i$ and $\sigma_i$ are the mean and standard deviation of that patch's own pixels. This per-patch normalization is the variant behind the headline results (the ablation tables use plain pixels). It takes each patch's brightness and contrast out of the target and leaves its local structure. Table 1d (page 5) compares targets:
 
-| target | fine-tune | linear probe |
-|---|---:|---:|
-| pixels | 84.9 | 73.5 |
-| pixels, normalized per patch | **85.4** | **73.9** |
-| top PCA coefficients of the patch | 84.6 | 72.3 |
-| dVAE tokens, as in BEiT | 85.3 | 71.6 |
-
-(Table 1d, page 5.)
-
-- **Tokens buy nothing.** BEiT predicts discrete codes from a separately trained tokenizer, itself trained on 250M images. Normalized pixels match it with no tokenizer.
-- **High frequencies help.** Dropping them (PCA) hurts and emphasizing them (normalization) helps. That runs against the usual worry that pixel losses waste capacity on detail.
+- **Tokens buy nothing.** BEiT predicts discrete codes from a separately trained tokenizer, itself trained on 250M images. Normalized pixels match it with no tokenizer: 85.4 fine-tuned against 85.3, and better on the probe, 73.9 against 71.6.
+- **High frequencies help.** Dropping them (PCA) hurts and emphasizing them (normalization) helps, 84.6 and 85.4 against 84.9 for plain pixels. That runs against the usual worry that pixel losses waste capacity on detail.
 - **Loss on visible patches too** costs about 0.5 points. The footnote calls the choice "purely result-driven".
 
 There is no collapse to discuss. A constant output does not minimize a reconstruction loss, so the machinery of [BYOL](byol/#not-gradient-descent-on-any-single-loss) and [SimSiam](simsiam/#one-operation-separates-learning-from-collapse) (predictor, stop-gradient, momentum) has no counterpart here.
@@ -101,17 +87,10 @@ quote: The optimal ratios are surprisingly high.
 tag: Result
 topic: Masking
 
-Figure 5, read off the plots:
+Figure 5 has two plots, one for fine-tuning and one for the linear probe, and they tell different stories.
 
-| masked | 10% | 30% | 50% | 60% | 75% | 80% | 90% |
-|---|---:|---:|---:|---:|---:|---:|---:|
-| fine-tune | 83.2 | 83.4 | 84.9 | 85.0 | 84.9 | 84.5 | 83.0 |
-| linear probe | 54.6 | 61.7 | 69.9 | 71.8 | **73.5** | 71.8 | 66.1 |
-
-The two rows tell different stories.
-
-- **Fine-tuning is nearly flat.** Everything from 40% to 80% is within half a point, and even 10% beats training from scratch (82.5).
-- **The linear probe swings by 19 points** and peaks at 75%.
+- **Fine-tuning is nearly flat.** Everything from 40% to 80% is within half a point, and even 10% (83.2, read off the plot) beats training from scratch (82.5).
+- **The linear probe swings by 19 points**, from 54.6 at 10% to 73.5 at its 75% peak.
 
 So "75% is optimal" is mostly a statement about the frozen features. For the fine-tuned number that the paper leads with, the ratio is a loose choice. 75% sits at the high end of what works, and the high end is where the speedup is: the encoder's cost falls with every patch removed.
 
@@ -125,16 +104,13 @@ quote: A sufficiently deep decoder is important for linear probing.
 tag: Result
 topic: Architecture
 
-| decoder blocks | 1 | 2 | 4 | 8 | 12 |
-|---|---:|---:|---:|---:|---:|
-| fine-tune | 84.8 | 84.9 | 84.9 | 84.9 | 84.4 |
-| linear probe | 65.5 | 70.0 | 71.9 | **73.5** | 73.3 |
+Table 1a varies the decoder depth. The linear probe climbs from 65.5 with one block to 73.5 with eight; fine-tuning stays within half a point throughout.
 
 The authors' explanation: the last layers of any autoencoder specialize in producing pixels. If the decoder is one block, that specialization has to happen in the encoder's last layers, and the features taken from them are about pixels. A deeper decoder does that work itself and leaves the encoder's output more abstract.
 
 This is [SimCLR's projection head](simclr/#why-throw-away-the-projection-head) again. There, a small MLP between the representation and the contrastive loss absorbed the invariances the loss demands. Here a small transformer between the representation and the pixel loss absorbs the pixel detail. In both, the module nearest the loss is trained and then discarded.
 
-The fine-tune row barely moves, for the reason the paper gives: fine-tuning rewrites the encoder's last layers anyway. One decoder block is enough for 84.8%.
+Fine-tuning barely moves, for the reason the paper gives: fine-tuning rewrites the encoder's last layers anyway. One decoder block is enough for 84.8%.
 
 ## Almost no augmentation needed
 page: 6
@@ -142,16 +118,11 @@ quote: Our MAE works well using cropping-only augmentation
 tag: Result
 topic: Augmentation
 
-| pretraining augmentation | fine-tune | linear probe |
-|---|---:|---:|
-| none (center crop, no flip) | 84.0 | 65.7 |
-| crop, fixed size | 84.7 | 73.1 |
-| random resized crop (default) | **84.9** | **73.5** |
-| + color jitter | 84.3 | 71.9 |
+Table 1e (page 5) varies the pretraining augmentation. The default is a random resized crop and nothing else: 84.9 fine-tuned, 73.5 on the linear probe.
 
 Compare the two-view methods under crops alone: BYOL loses 13 points and SimCLR 28 ([the BYOL note](byol/#less-sensitive-to-augmentation-not-free-of-it); the paper cites the same figures). For those methods the augmentations *are* the task. They define which differences the network must learn to ignore.
 
-Here the task is defined by the mask, and a new random mask on every pass does the job of augmentation. Color jitter even hurts. The paper does not say why. A natural guess is that jitter changes the very pixels being predicted.
+Here the task is defined by the mask, and a new random mask on every pass does the job of augmentation. Color jitter even hurts, to 71.9 on the probe. The paper does not say why. A natural guess is that jitter changes the very pixels being predicted.
 
 Limits of "no augmentation":
 
@@ -166,14 +137,9 @@ quote: Our MAE representations are less linearly separable
 tag: Caveat
 topic: Evaluation
 
-Figure 9 freezes the first layers of ViT-L and fine-tunes only the last few, for MAE and for MoCo v3, a contrastive method:
+Figure 9 freezes the first layers of ViT-L and fine-tunes only the last few, for MAE and for MoCo v3, a contrastive method.
 
-| blocks fine-tuned | 0 (linear probe) | 1 | 4 | 12 | 24 (all) |
-|---|---:|---:|---:|---:|---:|
-| MAE | 73.5 | 81.0 | 84.2 | 84.6 | 84.9 |
-| MoCo v3 | **77.6** | 79.9 | 81.6 | 83.2 | 84.1 |
-
-With nothing tuned the contrastive model is 4.1 points ahead. Tune one block and MAE is ahead, and stays there.
+With nothing tuned the contrastive model is 4.1 points ahead (77.6 against 73.5). Tune one block and MAE is ahead (81.0 against 79.9), and stays there.
 
 How large the frozen-feature gap is:
 
@@ -195,15 +161,9 @@ quote: the gain over training from scratch is bigger for higher-capacity models
 tag: Caveat
 topic: Claims
 
-The title's word is supported on one axis. ImageNet-1K fine-tuning accuracy (Table 3):
+The title's word is supported on one axis. Subtracting Table 3's from-scratch row from MAE's, the gain from pretraining on ImageNet-1K grows with the model: +1.3 points for ViT-B (86M parameters), +3.3 for ViT-L (304M), +3.8 for ViT-H (632M).
 
-| | ViT-B (86M) | ViT-L (304M) | ViT-H (632M) |
-|---|---:|---:|---:|
-| supervised from scratch | 82.3 | 82.6 | 83.1 |
-| MAE, then fine-tuned | 83.6 | 85.9 | 86.9 |
-| gain | +1.3 | +3.3 | +3.8 |
-
-Bigger models gain more, where supervised training on the same images barely improves. That is the real finding.
+Bigger models gain more, where supervised training on the same images barely improves (82.3 to 83.1 across the three sizes). That is the real finding.
 
 What was not varied is **data**. Every MAE in the paper is pretrained on the same 1.28M ImageNet images. The comparison to the "trajectory" of language models, which scaled data and model size together, is an expectation and not a result here. The [Universal Brain Model](universal-brain/#loss-falls-as-a-power-law-of-model-size) makes the same kind of claim from the same kind of evidence.
 
@@ -220,17 +180,10 @@ quote: we achieve 87.8% accuracy, using only IN1K data
 tag: Result
 topic: Evaluation
 
-Fine-tuned on ImageNet-1K, pretraining on ImageNet-1K only:
+Table 3 compares methods fine-tuned on ImageNet-1K, with pretraining on ImageNet-1K only. One qualification on "only": BEiT's tokenizer was trained on 250M extra images.
 
-| | ViT-B | ViT-L | ViT-H | ViT-H, 448 px |
-|---|---:|---:|---:|---:|
-| DINO | 82.8 | | | |
-| MoCo v3 | 83.2 | 84.1 | | |
-| BEiT (tokenizer trained on 250M extra images) | 83.2 | 85.2 | | |
-| **MAE** | **83.6** | **85.9** | **86.9** | **87.8** |
-
-- **At ViT-B all four are within 0.8.** The method does not separate itself on a small model.
-- **At ViT-L** it leads MoCo v3 by 1.8 and BEiT by 0.7.
+- **At ViT-B all four are within 0.8** (DINO 82.8 to MAE 83.6). The method does not separate itself on a small model.
+- **At ViT-L** it leads MoCo v3 by 1.8 and BEiT by 0.7 (85.9 against 84.1 and 85.2).
 - **87.8%** needs the largest model and 448-pixel fine-tuning. At the standard 224 pixels the figure is 86.9.
 
 Cost, on 128 TPU-v3 cores: 31 hours for 1600 epochs of ViT-L, against 36 hours for 300 epochs of MoCo v3. The pretraining is cheaper than the contrastive alternative despite five times the epochs.
@@ -243,18 +196,9 @@ quote: Both MAE and BEiT are better than MoCo v3 and MoCo v3 is on par with supe
 tag: Result
 topic: Transfer
 
-ViT-L backbone, fine-tuned end to end:
+Tables 4 and 5 (COCO detection, ADE20K segmentation) fine-tune a ViT-L backbone end to end. Their ViT-L columns hold two separate comparisons.
 
-| pretraining | COCO box AP | ADE20K mIoU |
-|---|---:|---:|
-| supervised, ImageNet labels | 49.3 | 49.9 |
-| MoCo v3 | 49.3 | 49.1 |
-| BEiT | 53.3 | 53.3 |
-| **MAE** | **53.3** | **53.6** |
-
-Two separate comparisons are in this table.
-
-- **Masked vs. everything else: about 4 points.** With a ViT, the contrastive model gains nothing over supervised pretraining on detection or segmentation. [MoCo's original case](moco/#the-real-headline-transfer) was a win over supervised on exactly these tasks, with ResNets. Here that advantage has moved to the masked models.
+- **Masked vs. everything else: about 4 points.** MAE reaches 53.3 box AP on COCO and 53.6 mIoU on ADE20K, against 49.3 and 49.9 for supervised pretraining. With a ViT, the contrastive model gains nothing over supervised pretraining on detection or segmentation (MoCo v3: 49.3 and 49.1). [MoCo's original case](moco/#the-real-headline-transfer) was a win over supervised on exactly these tasks, with ResNets. Here that advantage has moved to the masked models.
 - **MAE vs. BEiT: a tie.** Identical on COCO, 0.3 apart on ADE20K. Pixels do as well as tokens; they do not do better. MAE's case against BEiT is that it is simpler and faster, with no tokenizer to train first.
 
 The gap also depends on size. With ViT-B, MAE leads supervised by 2.4 AP on COCO and 0.7 mIoU on ADE20K.

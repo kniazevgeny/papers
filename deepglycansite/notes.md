@@ -88,16 +88,7 @@ quote: DeepGlycanSite remarkably outperformed the alternative methods in all mea
 tag: Result
 topic: Evaluation
 
-Table 1, averaged over the 145 proteins of T145:
-
-| Method | MCC | Precision | Balanced accuracy |
-|---|---:|---:|---:|
-| StackCBPred | 0.018 | 0.052 | 0.525 |
-| Fpocket | 0.191 | 0.194 | 0.617 |
-| SiteMap | 0.227 | 0.201 | 0.717 |
-| DeepPocket | 0.288 | 0.292 | 0.760 |
-| PeSTo | 0.336 | 0.235 | 0.815 |
-| **DeepGlycanSite** | **0.625** | **0.631** | **0.829** |
+Table 1 averages over the 145 proteins of T145. DeepGlycanSite reaches 0.625 MCC and 0.631 precision, against 0.336 MCC for the best alternative (PeSTo) and 0.292 precision for the most precise one (DeepPocket). Balanced accuracy is much closer, 0.829 against PeSTo's 0.815: the gain is mostly fewer false positives, which balanced accuracy barely registers when binding residues are a small minority.
 
 The MCC and precision margins are large — roughly double the best alternative — and hold up across site classes: above 0.600 MCC on mono-, di- and oligosaccharide sites, and better than the baselines on nucleotide sites. Two instructive weak spots are reported rather than hidden: **every** method does poorly on glycolipid sites, suggesting glycoconjugate interfaces are qualitatively different, and traditional SVM/XGBoost models trained on the same 1,309-dimensional features reach under 0.200 MCC, which is the paper's argument that the graph representation rather than the feature set is doing the work.
 

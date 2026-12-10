@@ -164,20 +164,13 @@ quote: we extract 8.5M pairs in total
 tag: Method
 topic: Data
 
-"SSL across data sources" is a tempting description of DUSt3R. It is inaccurate. The paper says plainly that the model "is trained in a fully-supervised manner using a simple regression loss" (page 2). Every training pair has ground-truth 3D. What varies across sources is **where that ground truth comes from** (Table 8, page 17):
+"SSL across data sources" is a tempting description of DUSt3R. It is inaccurate. The paper says plainly that the model "is trained in a fully-supervised manner using a simple regression loss" (page 2). Every training pair has ground-truth 3D. What varies across sources is **where that ground truth comes from**. The paper's own three-way split (page 2) is "synthetically generated, reconstructed from SfM softwares or captured using dedicated sensors". Sorting the eight datasets of Table 8 (page 17) into it:
 
-| dataset | scenes | pairs | ground truth from |
-|---|---|---:|---|
-| Habitat | indoor, synthetic | 1,000k | rendering |
-| Static Thing 3D | objects, synthetic | 337k | rendering |
-| BlendedMVS | outdoor, synthetic | 1,062k | rendering of reconstructed meshes |
-| MegaDepth | outdoor, real (internet photos) | 1,761k | SfM + MVS reconstruction |
-| CO3Dv2 | objects, real video | 941k | SfM reconstruction (COLMAP) |
-| ARKitScenes | indoor, real | 2,040k | captured with dedicated sensors |
-| ScanNet++ | indoor, real | 224k | captured with dedicated sensors |
-| Waymo | outdoor driving, real | 1,100k | captured with dedicated sensors |
+- **Rendered:** Habitat, Static Thing 3D, and BlendedMVS, which renders meshes that were themselves reconstructed.
+- **Reconstructed by SfM:** MegaDepth (internet photos, SfM + MVS) and CO3Dv2 (object videos, COLMAP).
+- **Captured with dedicated sensors:** ARKitScenes, ScanNet++, Waymo.
 
-The paper's own three-way split (page 2): "synthetically generated, reconstructed from SfM softwares or captured using dedicated sensors". (Page 6 lists MegaDepth twice in its list of eight; Table 8 has it once.)
+(Page 6 lists MegaDepth twice in its list of eight; Table 8 has it once.)
 
 Where self-supervision does enter:
 
@@ -185,7 +178,7 @@ Where self-supervision does enter:
 - **Confidence** is learned [without labels](#a-plain-3d-loss-made-scale-free-plus-learned-confidence).
 - **Pair mining** uses off-the-shelf retrieval and matching, the classical machinery.
 
-There is an irony worth noticing: for MegaDepth and CO3D the targets are outputs of the SfM pipeline the paper argues against. On those sources DUSt3R learns to reproduce COLMAP where COLMAP succeeded, and the hope is that it generalizes to the cases where COLMAP fails. Each epoch samples an equal number of pairs from every dataset, so the small sets are not drowned out.
+There is an irony worth noticing: for MegaDepth and CO3D the targets are outputs of the SfM pipeline the paper argues against. On those sources DUSt3R learns to reproduce COLMAP where COLMAP succeeded, and the hope is that it generalizes to the cases where COLMAP fails. Each epoch samples an equal number of pairs from every dataset, so the small sets, such as ScanNet++ with 224k pairs against ARKitScenes' 2,040k, are not drowned out.
 
 ## Pose: a large margin on CO3D, a smaller one on RealEstate10K
 page: 7
@@ -195,13 +188,7 @@ topic: Evaluation
 
 Multi-view relative pose with 10 random frames per sequence (Table 2, page 8). RRA@15 and RTA@15 are the share of image pairs whose relative rotation or translation direction is within 15°; mAA(30) averages accuracy over thresholds up to 30°.
 
-| | CO3Dv2 RRA@15 | CO3Dv2 mAA(30) | RealEstate10K mAA(30) |
-|---|---:|---:|---:|
-| COLMAP + SuperPoint/SuperGlue | 36.1 | 25.3 | 45.2 |
-| PoseDiffusion | 80.5 | 66.5 | 48.0 |
-| DUSt3R, global alignment | **96.2** | 76.7 | **67.7** |
-
-The classical pipeline collapses on 10 frames spread around an object, which is the case DUSt3R was designed for. Two qualifications:
+On CO3Dv2, DUSt3R gets 96.2 RRA@15, against 80.5 for PoseDiffusion and 36.1 for COLMAP with SuperPoint/SuperGlue. The classical pipeline collapses on 10 frames spread around an object, which is the case DUSt3R was designed for. On RealEstate10K the mAA(30) lead is 67.7 against PoseDiffusion's 48.0. Two qualifications:
 
 - **CO3D is partly in-domain.** DUSt3R trained on 50 sequences per CO3D category, under 7% of CO3D's full training set, so the test videos are new but of the same kind (appendix, page 15).
 - **RealEstate10K is apples to oranges, in DUSt3R's favour.** The PoseDiffusion number is from a model trained on CO3D. Trained on RealEstate10K, PoseDiffusion reaches about 80 (Table 5, page 15), above DUSt3R's 67.7. The paper's argument is that DUSt3R never saw RealEstate10K either, which is fair for a zero-shot claim but not a win over a specialist.
@@ -216,13 +203,7 @@ topic: Evaluation
 
 **Monocular**, by feeding $F(I, I)$ (Table 2): AbsRel, the mean of $|y - \hat y|/y$, lower is better.
 
-| | trained on target? | KITTI | NYUv2 | TUM |
-|---|---|---:|---:|---:|
-| DPT-BEiT | supervised on each | 9.45 | 5.40 | 10.45 |
-| SlowTv (previous zero-shot best) | no | (6.84)* | 11.59 | 15.02 |
-| DUSt3R 512 | no | 10.74 | 6.50 | 14.17 |
-
-*SlowTv trains on KITTI. DUSt3R is clearly better than earlier zero-shot and self-supervised models, and within a point or so of the supervised ones on KITTI and NYUv2. "On par" in the text is slightly generous; "close, without target-domain training" is accurate.
+DUSt3R is clearly better than earlier zero-shot and self-supervised models: 6.50 on NYUv2 against 11.59 for SlowTv, the previous zero-shot best (SlowTv's better KITTI number does not count, since it trains on KITTI). It is within a point or so of the supervised ones on KITTI and NYUv2: 10.74 and 6.50 against DPT-BEiT's 9.45 and 5.40, a model trained on each target. "On par" in the text is slightly generous; "close, without target-domain training" is accurate.
 
 **Multi-view depth** (Table 3, page 9): DUSt3R uses no camera poses at all and still has the best average (relative error 4.73) among learned methods, including those given ground-truth poses (Robust MVD, 6.3). COLMAP, given intrinsics, is far better on DTU (0.7 vs 3.52) and has the higher inlier ratio on average (67.8 vs 64.5), at about 3 minutes per scene against 0.13 s.
 
@@ -234,15 +215,9 @@ quote: we reach an average accuracy of 2.7mm
 tag: Caveat
 topic: Limits
 
-DTU is a lab benchmark of objects photographed with calibrated cameras. Average distance between reconstruction and ground truth (Table 4), in mm:
+DTU is a lab benchmark of objects photographed with calibrated cameras. Table 4 reports the average distance between reconstruction and ground truth, in mm.
 
-| | cameras given | accuracy | completeness | overall |
-|---|---|---:|---:|---:|
-| GeoMVSNet (best learned MVS) | yes | 0.33 | 0.26 | 0.30 |
-| Gipuma (handcrafted) | yes | 0.28 | 0.87 | 0.58 |
-| DUSt3R 512 | no | 2.68 | 0.81 | 1.74 |
-
-About **8 to 10 times worse in accuracy** and about 6 times worse overall than the best methods given the cameras. The paper's explanation, on pages 8–9, is honest: the best methods triangulate with sub-pixel precision using known cameras, and "our approach relies on regression, which is known to be less accurate". A network that outputs coordinates has no mechanism forcing its rays to intersect exactly.
+DUSt3R, given no cameras, reaches 2.68 mm accuracy and 1.74 mm overall. The best methods given the cameras reach 0.28–0.33 mm accuracy (Gipuma, handcrafted; GeoMVSNet, learned) and 0.30 mm overall (GeoMVSNet). That is about **8 to 10 times worse in accuracy** and about 6 times worse overall. The paper's explanation, on pages 8–9, is honest: the best methods triangulate with sub-pixel precision using known cameras, and "our approach relies on regression, which is known to be less accurate". A network that outputs coordinates has no mechanism forcing its rays to intersect exactly.
 
 The rest of the limits, gathered from across the paper:
 

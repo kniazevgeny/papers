@@ -102,15 +102,9 @@ quote: PesTo-Carbs outcompetes our model on this test set
 tag: Caveat
 topic: Evaluation
 
-The section heading says CAPSIF2 outcompetes all previous models. Table 2 says it depends which test set you read:
+The section heading says CAPSIF2 outcompetes all previous models. Table 2 says it depends which test set you read: the ranking flips between its two halves.
 
-| Model | DR Dice | DR MCC | TS-90 Dice | TS-90 MCC |
-|---|---:|---:|---:|---:|
-| CAPSIF2 | **0.573** | **0.574** | 0.616 | 0.607 |
-| PeSTo-Carbs | 0.493 | 0.492 | **0.638** | **0.624** |
-| CAPSIF:V | 0.226 | 0.202 | 0.608 | 0.622 |
-
-On **TS-90** — a 90-protein subset of the original CAPSIF test set, and the set PeSTo-Carbs was built against — PeSTo-Carbs wins on both metrics, and CAPSIF:V is within 0.01 Dice of CAPSIF2 while leading it on MCC. On the larger, more sequence-diverse **DR** set, CAPSIF2 leads by 0.08 Dice.
+On **TS-90** — a 90-protein subset of the original CAPSIF test set, and the set PeSTo-Carbs was built against — PeSTo-Carbs wins on both metrics (0.638 Dice against CAPSIF2's 0.616), and CAPSIF:V is within 0.01 Dice of CAPSIF2 while leading it on MCC (0.622 vs 0.607). On the larger, more sequence-diverse **DR** set, CAPSIF2 leads by 0.08 Dice (0.573 vs 0.493), and CAPSIF:V falls to 0.226.
 
 The defensible claim is the one the Discussion actually makes: CAPSIF2 "excels the most at a larger dataset containing ~1k structures with substantially larger sequence variability". The abstract's "outperforming previous models" and the section heading are stronger than the table. Also note that DR is this paper's own dataset, constructed here and split here, while TS-90 is the externally established benchmark — so the win is on home ground and the loss is on away ground. That does not make the DR result uninformative; it makes it a claim about breadth rather than a leaderboard victory.
 
@@ -144,16 +138,7 @@ quote: PiCAP achieves poor accuracy on computationally designed nonbinder protei
 tag: Caveat
 topic: Generalization
 
-The subset breakdown in Table 3 is the most informative part of the PiCAP evaluation, because the failures are structured rather than random:
-
-| Subset | Accuracy |
-|---|---:|
-| NoCAP balanced accuracy (4,380) | 0.896 |
-| Ribosomal proteins (7) | 1.000 |
-| Family holdout: fatty acyl synthases, actin, myosin, flippases (92) | 0.902 |
-| ProGen designed lysozymes (69) | 0.841 |
-| Rosetta-designed nonbinders (186) | 0.608 |
-| Antibodies, balanced accuracy (50) | 0.562 |
+The subset breakdown in Table 3 is the most informative part of the PiCAP evaluation, because the failures are structured rather than random. Against 0.896 balanced accuracy on all of NoCAP, and 0.84–0.90 on the held-out families and designed lysozymes, two rows drop: Rosetta-designed nonbinders (0.608, 186 proteins) and antibodies (0.562 balanced, 50 proteins).
 
 The two weak rows share a property: both are proteins whose binding site differs from their evolutionary background — designed pockets grafted into natural scaffolds, and antibodies whose specificity lives in hypervariable loops. PiCAP's input is an ESM2 embedding, which encodes evolutionary sequence context, so a locally engineered or hypermutated site is plausibly washed out by the conserved remainder. On antibodies, 33% TPR at 79% TNR is near-useless discrimination.
 
@@ -165,13 +150,7 @@ quote: predicts 7,029 (35%) proteins as carbohydrate binders
 tag: Result
 topic: Proteomics
 
-Run across AF2 reference proteomes, keeping only residues with pLDDT above 70:
-
-| Proteome | Predicted binders |
-|---|---:|
-| *E. coli* K12 | 1,677 / 4,339 (39%) |
-| *M. musculus* | 8,177 / 21,304 (38%) |
-| *H. sapiens* | 7,029 / 20,067 (35%) |
+Run across AF2 reference proteomes, keeping only residues with pLDDT above 70, PiCAP calls 35–39% of every proteome a carbohydrate binder: 39% of *E. coli* K12, 38% of mouse, and 7,029 of 20,067 human proteins (35%).
 
 For scale: LectomeXplore identifies 230 human lectins (1.1%), CAZY 349 (1.7%), and the ganglioside pull-down experiments 873 (4.2%). This prediction is roughly 8–30× larger than any of those.
 

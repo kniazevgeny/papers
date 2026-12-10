@@ -34,17 +34,12 @@ quote: switching to the optimal value for MLP (0.2), the accuracy increases to 6
 tag: Result
 topic: Architecture
 
-MoCo v1 ended in a single linear layer to 128 dimensions. v2 puts a 2048-unit hidden layer with ReLU in front of it, as SimCLR does, and discards the whole head after pretraining.
+MoCo v1 ended in a single linear layer to 128 dimensions. v2 puts a 2048-unit hidden layer with ReLU in front of it, as SimCLR does, and discards the whole head after pretraining. The small table beside the quote sweeps the temperature $\tau$ for both heads.
 
-| $\tau$ | 0.07 | 0.1 | 0.2 | 0.3 | 0.4 | 0.5 |
-|---|---:|---:|---:|---:|---:|---:|
-| linear head | 60.6 | 60.7 | 59.0 | 58.2 | 57.2 | 56.4 |
-| MLP head | 62.9 | 64.9 | **66.2** | 65.7 | 65.0 | 64.3 |
+Two things to read off it:
 
-Two things to read off the table:
-
-- At MoCo's default $\tau = 0.07$ the MLP head is worth 2.3 points. At $\tau = 0.2$ it is worth 5.6. More than half of the gain needs the retuned [temperature](simclr/#nt-xent-is-just-softmax-cross-entropy).
-- The two rows peak in different places. With a linear head, raising $\tau$ only hurts. A hyperparameter tuned for one head is wrong for the other.
+- At MoCo's default $\tau = 0.07$ the MLP head is worth 2.3 points (62.9 vs 60.6). At $\tau = 0.2$ it reaches 66.2, 5.6 above the linear baseline. More than half of the gain needs the retuned [temperature](simclr/#nt-xent-is-just-softmax-cross-entropy).
+- The two rows peak in different places. With a linear head, raising $\tau$ past 0.1 only hurts: 59.0 at $\tau = 0.2$, 56.4 at 0.5. A hyperparameter tuned for one head is wrong for the other.
 
 The paper does not say why the MLP head prefers a softer softmax. Note also that $\tau$ is chosen by ImageNet validation accuracy, the same number that is then reported. That was common practice in these papers, and the 0.5-point differences between neighbouring columns should be read with it in mind.
 
@@ -56,12 +51,7 @@ topic: Augmentation
 
 MoCo v1 already used random crops, color jitter, grayscale and flips. The only addition is SimCLR's Gaussian blur. SimCLR's stronger color distortion was tried and had "diminishing gains", so "aug+" in the tables means blur.
 
-| | linear head | MLP head |
-|---|---:|---:|
-| v1 augmentation | 60.6 | 66.2 |
-| + blur | 63.4 | 67.3 |
-
-The gains do not add up: $5.6 + 2.8 = 8.4$ points if they were independent, 6.7 measured. So "orthogonal" in this paper means *orthogonal to the mechanism*. The head and the augmentation overlap with each other.
+In Table 1, blur takes the linear-head baseline from 60.6 to 63.4, the MLP head takes it to 66.2, and both together reach 67.3. The gains do not add up: $5.6 + 2.8 = 8.4$ points if they were independent, 6.7 measured. So "orthogonal" in this paper means *orthogonal to the mechanism*. The head and the augmentation overlap with each other.
 
 Switching to SimCLR's cosine learning-rate schedule adds another 0.2 (67.5), too little to read much into from one run.
 
@@ -73,22 +63,13 @@ topic: Evaluation
 
 MoCo v1's main argument was [transfer to detection](moco/#the-real-headline-transfer), so Table 1 reports both yardsticks. They move very differently.
 
-| | ImageNet linear | VOC detection AP |
-|---|---:|---:|
-| supervised | 76.5 | 53.5 |
-| MoCo v1, 200 ep | 60.6 | 55.9 |
-| + MLP | 66.2 | 56.4 |
-| + blur (no MLP) | 63.4 | 56.8 |
-| + both, cosine, 200 ep | 67.5 | 57.0 |
-| same, 800 ep | 71.1 | 57.4 |
-
-- The whole recipe moves the linear probe by **10.5** points and detection AP by **1.5**.
+- The whole recipe moves the linear probe by **10.5** points (60.6 to 71.1) and detection AP by **1.5** (55.9 to 57.4).
 - Blur alone beats the MLP alone on detection (56.8 vs. 56.4) while trailing it by 2.8 on ImageNet. The authors draw the conclusion themselves: linear accuracy "is not monotonically related to transfer performance in detection".
 - Training four times longer buys 3.6 points of linear accuracy and 0.4 AP.
 
 One way to read this: MoCo v1's features were already good where fine-tuning can reshape them, and most of what v2 fixes is how linearly separable the ImageNet classes are in the frozen features. The paper measures the mismatch and does not explain it. It is the [linear probe vs. fine-tuning](simclr/#what-linear-evaluation-measures) gap again, here inside one method.
 
-Both columns also say where things stood: 5.4 points behind supervised on the probe with the same ResNet-50, 3.9 AP ahead of it on detection.
+The supervised row says where things stood: the 800-epoch MoCo v2 is 5.4 points behind supervised pretraining on the probe with the same ResNet-50 (71.1 vs 76.5), and 3.9 AP ahead of it on detection (57.4 vs 53.5).
 
 ## Passing SimCLR at batch 256
 page: 2
@@ -96,17 +77,9 @@ quote: this is 5.6% higher than SimCLR under the same epochs and batch size
 tag: Result
 topic: Comparison
 
-| | epochs | batch | negatives per positive | top-1 |
-|---|---:|---:|---:|---:|
-| SimCLR | 200 | 256 | 510 | 61.9 |
-| SimCLR | 200 | 8192 | 16,382 | 66.6 |
-| **MoCo v2** | 200 | 256 | 65,536 | **67.5** |
-| SimCLR | 1000 | 4096 | 8,190 | 69.3 |
-| **MoCo v2** | 800 | 256 | 65,536 | **71.1** |
+What Table 2 leaves out is how many negatives each row gets per positive. Counting them, $2(N-1)$ for SimCLR at batch $N$ and the queue length for MoCo: SimCLR has 510 at batch 256, 8,190 at 4096 and 16,382 at 8192, while MoCo v2 has 65,536 at batch 256.
 
-The negatives column is mine: $2(N-1)$ for SimCLR, the queue length for MoCo.
-
-The quoted 5.6-point gap compares 510 negatives with 65,536, so it mostly restates that [a queue decouples negatives from batch size](moco/#the-queue). The informative rows are the other two. Against SimCLR's *best* batch, MoCo v2 is ahead by 0.9 at 200 epochs and by 1.8 with fewer epochs at the long schedule.
+The quoted 5.6-point gap (67.5 vs 61.9) compares 510 negatives with 65,536, so it mostly restates that [a queue decouples negatives from batch size](moco/#the-queue). The informative rows are the other two. Against SimCLR's *best* batch, MoCo v2 is ahead by 0.9 at 200 epochs (67.5 vs 66.6 at batch 8192) and by 1.8 with fewer epochs at the long schedule (71.1 at 800 epochs vs 69.3 at 1000).
 
 How controlled is it? Less than the ablation table:
 
@@ -121,16 +94,8 @@ quote: it back-propagates to both q and k encoders, while MoCo back-propagates t
 tag: Result
 topic: Compute
 
-Table 3 puts numbers on the practical argument, on 8 V100 GPUs with 16 GB each:
-
-| | batch | memory per GPU | time, 200 epochs |
-|---|---:|---:|---:|
-| MoCo | 256 | 5.0 GB | 53 h |
-| end-to-end | 256 | 7.4 GB | 65 h |
-| end-to-end | 4096 | 93.0 GB (estimated) | not run |
-
-At equal batch the end-to-end variant is still about 50% heavier in memory and 23% slower, for the reason in the quote: the key encoder in MoCo runs forward only.
+Table 3 puts numbers on the practical argument, on 8 V100 GPUs with 16 GB each. At equal batch, 256, the end-to-end variant is still about 50% heavier in memory (7.4 GB per GPU against MoCo's 5.0) and 23% slower (65 h against 53 h for 200 epochs), for the reason in the quote: the key encoder in MoCo runs forward only. At SimCLR's batch of 4096 it would need 93 GB per GPU and was not run.
 
 The "end-to-end" rows are the authors' PyTorch reimplementation, standing in for SimCLR's TPU code, and the 93 GB figure is an extrapolation.
 
-"Accessible" is relative. By the table's own rate, the 800-epoch run behind 71.1% takes about 212 hours, close to nine days on eight GPUs. That is within reach of a university lab, which SimCLR's 32–128 TPU cores were not, and one 8-GPU machine became the budget that [SimSiam](simsiam/) and other later papers from this group assume.
+"Accessible" is relative. By the table's own rate of 53 h per 200 epochs, the 800-epoch run behind 71.1% takes about 212 hours, close to nine days on eight GPUs. That is within reach of a university lab, which SimCLR's 32–128 TPU cores were not, and one 8-GPU machine became the budget that [SimSiam](simsiam/) and other later papers from this group assume.

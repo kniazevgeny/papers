@@ -112,7 +112,6 @@ The rule depends on element width in wavelengths, so it shifts with the probe. M
 
 | probe | $W/\lambda$ | $f_\#$ |
 |---|---:|---:|
-| 5 MHz vascular linear array (paper) | 1.17 | 1.4 |
 | typical cardiac phased array | 0.5 | 0.7 |
 | ULM's XP 5-1 (0.2 mm pitch) at its 2 MHz transmit | ≤ 0.26 | ≈ 0.56 |
 | the same probe at its upper band edge, about 4.2 MHz | ≤ 0.55 | ≈ 0.7 |
@@ -193,12 +192,7 @@ $$
 
 At each pixel, the echoes from all angles arrive in phase and add. Elsewhere they disagree and cancel. The effect is a transmit focus at every pixel, synthesized after the fact. Summing envelopes instead (*incoherent* compounding) only averages speckle; [Butterfly](butterfly-iq/#from-448-gbps-to-a-usb-cable) offers both.
 
-The cost is time: frame rate is the pulse repetition rate divided by $N_{\text{tx}}$. The paper's numbers show the trade (Fig. 8, read off the plots):
-
-| | transmits | CNR | lateral resolution |
-|---|---:|---:|---:|
-| one plane wave | 1 | about 7 dB | about 0.6 mm |
-| full PICMUS set, −16° to +16° | 75 | about 12 dB | about 0.5 mm |
+The cost is time: frame rate is the pulse repetition rate divided by $N_{\text{tx}}$. Fig. 8 shows what that buys: going from one plane wave to the full PICMUS set of 75, from −16° to +16°, raises CNR from about 7 dB to about 12 dB (read off the plots), while lateral resolution improves only from about 0.6 to 0.5 mm. Seventy-five times the transmits buys mostly contrast.
 
 **CNR** (contrast-to-noise ratio) measures how well a dark cyst stands out from speckle. **FWHM**, full width at half maximum, is how wide a thin wire looks: lateral resolution.
 

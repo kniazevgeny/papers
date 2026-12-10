@@ -10,17 +10,17 @@ topic: Background
 
 The five recording devices fall into two physical families, and the split shows up everywhere in the design.
 
-| Device | What it records | Time | Space | Pretraining hours |
-|---|---|---|---|---:|
-| **EEG** | voltage at the scalp from synchronized cortical currents | ms | cm, blurred by the skull | 42.3k |
-| **MEG** | the magnetic field of the same currents, from a helmet of sensors | ms | sharper than EEG | 1.6k |
-| **iEEG** | voltage from electrodes inside the skull of surgical patients (sEEG, ECoG, DBS) | ms | mm or finer, but only where clinicians implanted | 61.1k |
-| **fMRI** | blood oxygenation (BOLD) across the whole brain | seconds, lagging the neurons | mm | 6.5k |
-| **fNIRS** | the same blood signal, from near-infrared light between a source and a detector on the scalp | seconds | cm, outer cortex only | 1.5k |
+| Device | What it records | Time | Space |
+|---|---|---|---|
+| **EEG** | voltage at the scalp from synchronized cortical currents | ms | cm, blurred by the skull |
+| **MEG** | the magnetic field of the same currents, from a helmet of sensors | ms | sharper than EEG |
+| **iEEG** | voltage from electrodes inside the skull of surgical patients (sEEG, ECoG, DBS) | ms | mm or finer, but only where clinicians implanted |
+| **fMRI** | blood oxygenation (BOLD) across the whole brain | seconds, lagging the neurons | mm |
+| **fNIRS** | the same blood signal, from near-infrared light between a source and a detector on the scalp | seconds | cm, outer cortex only |
 
 EEG, MEG and iEEG are **electrical and fast**; fMRI and fNIRS are **hemodynamic and slow**. Sampling rates run from 1 Hz to 500 Hz, and layouts from a dozen electrodes to 91,000 fMRI grayordinates, with a different montage in nearly every dataset.
 
-That is why earlier foundation models mostly took one device each (LaBraM and REVE on EEG, BrainBERT on iEEG, CortexMAE on fMRI), and why MEG and fNIRS, with little public data, lag behind. The introduction also names an open question this paper answers for its own model: benchmarks had not settled whether pretraining helps at all over task-specific networks ([it does here](#what-each-ingredient-buys)).
+That is why earlier foundation models mostly took one device each (LaBraM and REVE on EEG, BrainBERT on iEEG, CortexMAE on fMRI), and why MEG and fNIRS, with little public data ([about 1.5k hours each](#fourth-root-sampling-flattens-a-40-to-1-imbalance)), lag behind. The introduction also names an open question this paper answers for its own model: benchmarks had not settled whether pretraining helps at all over task-specific networks ([it does here](#what-each-ingredient-buys)).
 
 ## How far the five-modality claim goes
 page: 1
@@ -130,15 +130,7 @@ Because the expensive encoder never sees masked tokens, pretraining is cheap ([s
 
 The blocks are Llama-style (RMSNorm, SwiGLU) with bidirectional attention. Position enters only through the token embeddings, with no positional scheme inside attention.
 
-| Size | Width | Depth | Encoder parameters |
-|---|---:|---:|---:|
-| xtiny | 128 | 6 | 1.6M |
-| tiny | 192 | 12 | 5.3M |
-| small | 384 | 12 | 21M |
-| base | 768 | 12 | 85M |
-| large | 1024 | 24 | 308M |
-
-The model in every leaderboard is **large**, trained 4.4 times longer than the others (396,000 steps against 90,000). Downstream, the output is one embedding per brain token, pooled by an attentive probe of 4.2M parameters.
+Five encoder sizes run from xtiny (1.6M parameters) to large (308M, width 1024, 24 layers), listed in Table S5 (page 42). The model in every leaderboard is **large**, trained 4.4 times longer than the others (396,000 steps against 90,000). Downstream, the output is one embedding per brain token, pooled by an attentive probe of 4.2M parameters.
 
 Differences from image MAE: the targets are [mostly discrete codes rather than raw values](#discrete-targets-from-k-means-not-from-a-tokenizer-network), and a [second, always-masked stream](#the-supervised-part-predict-what-the-participant-saw-or-heard) carries the stimulus. On images, MAE itself found [normalized pixels as good as tokens](mae/#the-target-is-raw-pixels-and-only-the-hidden-ones).
 
@@ -226,19 +218,11 @@ quote: NeuralBench score (full finetuning; 0=dummy, 100= perfect) of the ten bes
 tag: Result
 topic: Benchmark
 
-| Device | Universal Brain Model | Runner-up | Gap |
-|---|---:|---|---:|
-| EEG | 46.9 | NeuroRVQ, 44.2 | 2.7 |
-| MEG | 38.5 | REVE, 36.7 | 1.8 |
-| iEEG | 43.5 | PopT, 32.3 | 11.2 |
-| fMRI | 52.9 | CortexMAE-F, 50.5 | 2.4 |
-| fNIRS | 36.1 | GeoNIRS, 30.3 | 5.8 |
-
-Three things to read off this.
+Figure 3a ranks the ten best models on each device. Three things to read off it.
 
 **The scale.** 100 is a perfect model and the best model on any device sits between 36 and 53. Most of these tasks are far from solved by anyone.
 
-**The gaps.** Two are wide (iEEG, fNIRS) and three are 2 to 3 points. The error bars are over three finetuning seeds of a single pretrained model.
+**The gaps.** Two are wide: 11.2 points over PopT on iEEG and 5.8 over GeoNIRS on fNIRS. The other three are 2 to 3 points or less (EEG 2.7, fMRI 2.4, MEG 1.8). The error bars are over three finetuning seeds of a single pretrained model.
 
 **The runner-up on MEG.** REVE was pretrained on EEG only and, under this protocol, still beats every MEG-pretrained model. That is independent evidence for this paper's central bet, that EEG data transfers to MEG.
 
@@ -294,21 +278,15 @@ quote: our model scores significantly below its pretrained counterpart on every 
 tag: Result
 topic: Ablations
 
-Three ablations, all on the **base** model at 90,000 steps with full finetuning (Section B.2).
+Three ablations, all on the **base** model at 90,000 steps with full finetuning (Figure 4c–e, Section B.2).
 
-| Comparison | Mean gain | Significant on |
-|---|---:|---|
-| Pretrained vs. same architecture from scratch | +10.4 | all five devices |
-| With vs. without stimulus targets | +1.6 | MEG (+2.4), fMRI (+1.9) |
-| Five devices vs. that device alone | +1.0 | MEG (+2.9), iEEG (+1.4) |
+**Pretraining is most of the story.** Against the same architecture trained from scratch it gains 10.4 points on average, significantly on all five devices, and wins on 112 of 132 pairs. For this model, at least, that answers [the introduction's open question](#five-devices-five-research-communities).
 
-**Pretraining is most of the story.** The pretrained model wins on 112 of 132 pairs. For this model, at least, that answers [the introduction's open question](#five-devices-five-research-communities).
+**Stimulus targets help modestly.** A signal present in 3% of the hours buys 1.6 points, significant on MEG (+2.4) and fMRI (+1.9). fNIRS shows +2.6 without significance, driven by a +28.8 on its two Vision tasks.
 
-**Stimulus targets help modestly.** A signal present in 3% of the hours buys 1.6 points. fNIRS shows +2.6 without significance, driven by a +28.8 on its two Vision tasks.
+**Multi-device training is nearly free, and helps MEG.** Against training on one device alone it gains 1.0 point on average, significant on MEG (+2.9) and iEEG (+1.4). The joint model is never significantly worse, and fMRI is 0.3 lower. The authors' explanation for MEG is that it borrows from EEG, which records the same sources.
 
-**Multi-device training is nearly free, and helps MEG.** The joint model is never significantly worse, and fMRI is 0.3 lower. The authors' explanation for MEG is that it borrows from EEG, which records the same sources.
-
-One detail sharpens that last row. The single-device runs use a fifth of the joint batch, about 205 windows per step. In the joint run MEG gets 15% of 1,024, about 154, and iEEG 30%, about 307. So MEG improved while seeing *fewer* of its own windows, which is real transfer. iEEG improved while seeing about 50% more, and the paper does not separate the two effects.
+One detail sharpens that last comparison. The single-device runs use a fifth of the joint batch, about 205 windows per step. In the joint run MEG gets 15% of 1,024, about 154, and iEEG 30%, about 307. So MEG improved while seeing *fewer* of its own windows, which is real transfer. iEEG improved while seeing about 50% more, and the paper does not separate the two effects.
 
 Each configuration was pretrained once (model card, p. 43). The confidence intervals resample tasks and finetuning seeds, so they do not cover run-to-run variation in pretraining.
 
@@ -322,13 +300,7 @@ topic: Decoding
 
 The model is finetuned to predict the DINOv2 embedding of the image a participant is looking at, and the nearest of 100 test images is retrieved.
 
-| Device | Universal Brain Model | Comparator |
-|---|---:|---|
-| EEG | 6.6% | NeuroRVQ, 5.2% |
-| MEG | 5.4% | Brain-OF, 3.7% |
-| fMRI | 15.9% | CortexMAE-F, 13.8% |
-
-Chance is 1%, and all three differences have $p < 0.001$. Keep three things in view:
+The quoted top-1 accuracies are for EEG, MEG and fMRI. Figure 5a sets each against one comparator (NeuroRVQ, Brain-OF and CortexMAE-F), and the leads are 1.4 to 2.1 points. Chance is 1%, and all three differences have $p < 0.001$. Keep three things in view:
 
 - This is **retrieval among 100 candidates**, not reconstruction, and the top pick is wrong 84–95% of the time.
 - The comparators are other foundation models. None of the dedicated image decoders cited in the paragraph is run, so "outperforms highly specialized architectures" (abstract) is not what Figure 5a shows for images.

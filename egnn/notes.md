@@ -145,18 +145,9 @@ quote: It reduces the error with respect to the second best performing method by
 tag: Result
 topic: Evaluation
 
-Predicting where 5 charged particles end up after 1,000 timesteps (Table 2, MSE and forward time for a batch of 100):
+Predicting where 5 charged particles end up after 1,000 timesteps; Table 2 gives MSE and forward time for a batch of 100.
 
-| Method | MSE | Forward (s) |
-|---|---:|---:|
-| Linear motion | 0.0819 | .0001 |
-| SE(3) Transformer | 0.0244 | .1346 |
-| Tensor Field Network | 0.0155 | .0343 |
-| Graph Neural Network | 0.0107 | .0032 |
-| Radial Field | 0.0104 | .0039 |
-| EGNN | 0.0071 | .0062 |
-
-Two things to take from the table. The accuracy claim — 32% below Radial Field — and the timing column, where EGNN sits within 2× of a plain GNN while the spherical-harmonic models are 5× to 20× slower. The headline is as much "equivariance this cheap" as "equivariance this accurate".
+Two things to take from the table. The accuracy claim — 0.0071 MSE, 32% below Radial Field's 0.0104 — and the timing column, where EGNN (0.0062 s) sits within 2× of a plain GNN (0.0032 s) while the spherical-harmonic models, Tensor Field Network and SE(3) Transformer, are 5× to 20× slower. The headline is as much "equivariance this cheap" as "equivariance this accurate".
 
 ## Where the bias pays: small data
 page: 6

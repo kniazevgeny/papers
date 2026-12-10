@@ -97,20 +97,11 @@ quote: Average metric for each method on the test set.
 tag: Result
 topic: Evaluation
 
-Table 1 reports these averages on the 162-structure test set:
-
-| Model | Dice | Precision (PPV) | Recall (sensitivity) | MCC |
-|---|---:|---:|---:|---:|
-| FTMap | 0.351 | 0.284 | 0.505 | 0.222 |
-| Kalasanty | 0.108 | 0.080 | 0.207 | -0.624 |
-| CAPSIF:V | 0.597 | 0.598 | 0.647 | 0.599 |
-| CAPSIF:G | 0.543 | 0.541 | 0.590 | 0.538 |
-
-The voxel model improves mean Dice by **0.054** over the graph model and leads on both precision and recall. Its precision of 0.598 still leaves substantial false-positive prediction. These are reported averages: applying the F1 formula to the mean precision and mean recall need not reproduce mean Dice.
+Table 1 reports averages over the 162-structure test set. The voxel model improves mean Dice by **0.054** over the graph model (0.597 vs 0.543) and leads on both precision and recall. Its precision of 0.598 still leaves substantial false-positive prediction. These are reported averages: applying the F1 formula to the mean precision and mean recall need not reproduce mean Dice.
 
 ![Two made-up proteins. A predicts half of the true site and nothing else; B predicts the whole site and as many extra residues. Each scores Dice 0.67, so the mean Dice is 0.67. Mean precision and mean recall are both 0.75, and the F1 of those two means is 0.75: a different number.](anim/dice.webm)
 
-MCC incorporates all four confusion-matrix counts; zero indicates no correlation and one perfect agreement. The strongly negative Kalasanty MCC is reproduced as reported, not reinterpreted as a generic near-chance result. Table 1 gives point estimates without uncertainty intervals, so it does not quantify the stability of the rankings.
+MCC incorporates all four confusion-matrix counts; zero indicates no correlation and one perfect agreement. Kalasanty's MCC of −0.624 is strongly negative as reported; it should not be read as a generic near-chance result. Table 1 gives point estimates without uncertainty intervals, so it does not quantify the stability of the rankings.
 
 ## Coverage changes how to read the distance metric
 page: 5

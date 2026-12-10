@@ -111,14 +111,7 @@ With integer tokens, "hidden" is easy: add a `[MASK]` ID to the vocabulary. With
 
 Compare [MAE](mae/#the-encoder-never-sees-a-mask-token), which avoids the question in its encoder by dropping hidden patches entirely and only adds a learned mask token in the decoder. Both solve the same problem: telling a network which inputs to trust when any value could be real.
 
-This variant gives the paper's cleanest comparison. It uses the same VAE architecture as MaskGIT minus quantization, a comparable transformer size, and the same 16 steps, so the difference isolates "VQ tokens versus continuous tokens":
-
-| ImageNet, class-conditional | MaskGIT (VQ) | GIVT-MaskGIT |
-|---|---:|---:|
-| 256 px FID | 4.92 | 4.64 (4.53 with guidance) |
-| 512 px FID | 7.80 | 4.86 |
-
-The MaskGIT numbers were rerun by the authors from public code (Tables 1 and 2).
+This variant gives the paper's cleanest comparison. It uses the same VAE architecture as MaskGIT minus quantization, a comparable transformer size, and the same 16 steps, so the difference isolates "VQ tokens versus continuous tokens". On class-conditional ImageNet, continuous tokens win at both sizes: FID 4.64 against MaskGIT's 4.92 at 256 px (Table 1), a small gap, and 4.86 against 7.80 at 512 px (Table 2), a large one. The MaskGIT numbers were rerun by the authors from public code.
 
 ## Sampling tricks, ported to continuous outputs
 page: 8
@@ -168,21 +161,10 @@ quote: GIVT-Causal obtains FID of 3.35
 tag: Result
 topic: Evaluation
 
-Class-conditional ImageNet, FID against the training set, best guided setting of each (Tables 1 and 2):
+Class-conditional ImageNet, FID against the training set (Tables 1 and 2). Comparing the best guided setting of each:
 
-| model | kind | parameters | 256 px | 512 px |
-|---|---|---:|---:|---:|
-| VQGAN | VQ, causal | 1.4B | 5.20 | |
-| ViT-VQGAN-L | VQ, causal, 1,024 tokens | 1.7B | 3.04 | |
-| LDM-4-G | latent diffusion | | 3.60 | |
-| DiT-XL/2-G | latent diffusion | | **2.27** | 3.04 |
-| GIVT-Causal | continuous, causal | 304M | 3.35 | |
-| GIVT-Causal-L+A | continuous, causal | 1.67B | 2.59 | **2.92** |
-
-Readings:
-
-- **Against VQ sequence models the win is clear.** The 304M GIVT beats a 1.4B VQGAN. The large one beats ViT-VQGAN, which uses 4× as many tokens and so 4× the sampling compute (Appendix G).
-- **Against diffusion it is "competitive", as the abstract says.** At 256 px DiT is still better. At 512 px GIVT-L edges ahead, with a larger model; the paper says so in a parenthesis.
+- **Against VQ sequence models the win is clear.** The 304M GIVT (3.35 FID at 256 px) beats a 1.4B VQGAN (5.20). The 1.67B GIVT-Causal-L+A (2.59) beats ViT-VQGAN-L (3.04), which uses 4× as many tokens and so 4× the sampling compute (Appendix G).
+- **Against diffusion it is "competitive", as the abstract says.** At 256 px DiT is still better, 2.27 against 2.59. At 512 px GIVT-L edges ahead, 2.92 against 3.04, with a larger model; the paper says so in a parenthesis.
 - **Not everything is matched.** GIVT uses MaskGIT's VAE, the VQ baselines their own tokenizers, and VQ versus continuous is cleanly isolated only in the [MaskGIT comparison](#no-mask-token-in-an-infinite-vocabulary). The FID reference set is ImageNet training images, the standard ADM protocol.
 - "+A" is a small invertible network (112k parameters) between the VAE and GIVT, trained with GIVT to reshape the latents into something easier to model.
 
@@ -192,25 +174,11 @@ quote: is only outperformed by MAGE
 tag: Result
 topic: Representations
 
-**Linear probe** on ImageNet, using unconditional GIVT's layer-18 features, average-pooled (Table 4):
+**Linear probe** on ImageNet, using unconditional GIVT's layer-18 features, average-pooled (Table 4).
 
-| model | kind | tokens | parameters | accuracy |
-|---|---|---:|---:|---:|
-| iGPT-L | pixel autoregressive | 1,024 | 1.36B | 60.3 |
-| VIM + ViT (ViT-VQGAN) | VQ autoregressive | 1,024 | 650M | 65.1 |
-| **GIVT-Causal** | continuous autoregressive | 256 | 304M | 65.1 |
-| MAGE ViT-L | VQ, masked encoder–decoder | 256 | 404M | 78.9 |
+GIVT's 65.1% matches the VQ autoregressive model (VIM + ViT, also 65.1) at half the size and a quarter of the sequence length. All decoder-only generators are far behind encoder-style models for frozen features: MAGE, a masked encoder–decoder, reaches 78.9. For scale, [MAE's ViT-L probe](mae/#frozen-features-are-the-weak-spot) was 73.5–75.8, itself lower than contrastive methods. Generative pretraining does not give linearly separable features for free.
 
-GIVT matches the VQ autoregressive model at half the size and a quarter of the sequence length. All decoder-only generators are far behind encoder-style models for frozen features. For scale, [MAE's ViT-L probe](mae/#frozen-features-are-the-weak-spot) was 73.5–75.8, itself lower than contrastive methods. Generative pretraining does not give linearly separable features for free.
-
-**Dense prediction** (Table 3). UViM encodes a segmentation or depth map with a VQ-VAE and predicts the codes from the image. Replacing its VQ-VAE with a β-VAE and its decoder with GIVT:
-
-| | COCO panoptic quality ↑ | NYU depth RMSE ↓ |
-|---|---:|---:|
-| UViM (VQ) | 39.0 | 0.459 |
-| GIVT | 40.2 | 0.474 |
-
-Better on one task, slightly worse on the other: "comparable", as the paper says.
+**Dense prediction** (Table 3). UViM encodes a segmentation or depth map with a VQ-VAE and predicts the codes from the image. Replacing its VQ-VAE with a β-VAE and its decoder with GIVT gives COCO panoptic quality 40.2 against 39.0 (higher is better), and NYU depth RMSE 0.474 against 0.459 (lower is better). Better on one task, slightly worse on the other: "comparable", as the paper says.
 
 ## Discrete or continuous tokens: where this leaves the question
 page: 19

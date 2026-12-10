@@ -72,14 +72,7 @@ quote: Comparison of this UoC to state-of-the-art ultrasound ASIC designs
 tag: Result
 topic: Specifications
 
-An **ASIC** is a custom chip for one application. Table 1 sets this chip against seven published ultrasound ASICs:
-
-| | this work | best of the others |
-|---|---|---|
-| transmit / receive elements | 8,960 / 8,960 | 256 / 256 (TX), 3,072 (RX) |
-| frequency | 1–10 MHz | 5–7 MHz, a single value each |
-| on-chip ADC channels | 1,120 | 36 |
-| on-chip signal processing | yes | none |
+An **ASIC** is a custom chip for one application. Table 1 sets this chip against seven published ultrasound ASICs. Read across each row for the best of the seven: this chip has 8,960 transmit and receive elements where the others reach at most 256 transmit and 3,072 receive, 1,120 on-chip ADC channels against at most 36, and it is the only one with on-chip signal processing or a frequency range (1–10 MHz) rather than a single value.
 
 On channel count and integration the gap is large and real. Two things to keep in mind when reading it:
 

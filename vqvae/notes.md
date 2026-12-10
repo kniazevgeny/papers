@@ -154,13 +154,7 @@ quote: The VAE, VQ-VAE and VIMCO models obtain 4.51 bits/dim
 tag: Result
 topic: Evaluation
 
-On CIFAR-10, same architecture throughout, likelihood in **bits per dimension** (the negative log-likelihood per pixel channel in bits; lower is better, 8 means no better than uniform over 256 values):
-
-| model | latents | bits/dim |
-|---|---|---:|
-| VAE | continuous Gaussian | 4.51 |
-| **VQ-VAE** | discrete, codebook | 4.67 |
-| VIMCO | discrete, sampled-gradient estimator | 5.14 |
+On CIFAR-10, same architecture throughout, likelihood in **bits per dimension** (the negative log-likelihood per pixel channel in bits; lower is better, 8 means no better than uniform over 256 values). VQ-VAE's 4.67 sits between the continuous Gaussian VAE at 4.51 and VIMCO at 5.14, the earlier discrete-latent model trained with a sampled-gradient estimator.
 
 The claim is narrow and supported: VQ-VAE is the first discrete-latent model to come close to a continuous VAE, and clearly ahead of the previous discrete method.
 
