@@ -161,5 +161,18 @@
       { "slug": "byol", "why": "BYOL without the momentum encoder: same predictor and loss, target from the same network" },
       { "slug": "simclr", "why": "SimCLR without negatives: one weight-shared encoder on two views" }
     ]
+  },
+  {
+    "slug": "mae",
+    "short": "MAE",
+    "title": "Masked Autoencoders Are Scalable Vision Learners",
+    "authors": "He, Chen, Xie, Li, Dollár, Girshick",
+    "year": 2021,
+    "url": "https://arxiv.org/abs/2111.06377",
+    "pdf": "https://arxiv.org/pdf/2111.06377v3",
+    "license": "arXiv v3 · CC BY 4.0",
+    "added": "2026-12-10",
+    "summary": "Hide 75% of an image's patches, run the encoder on the rest, reconstruct pixels with a small decoder. Strong once fine-tuned and cheap to pretrain; the notes are plain about the weaker frozen features and about what \"scalable\" was tested on.",
+    "builds_on": []
   }
 ]

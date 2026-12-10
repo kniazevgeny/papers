@@ -78,7 +78,7 @@ topic: Evaluation
 
 Freeze the encoder, train only a linear layer on labeled ImageNet, report its accuracy. It asks whether the classes are already **linearly separable** in the learned features.
 
-It's the standard yardstick for comparing methods, but it's not the whole story. Some representations score modestly under a linear probe but fine-tune very well (masked autoencoders, a couple of years later, are the famous case). Keep that in mind when you read later papers that switch to fine-tuning numbers.
+It's the standard yardstick for comparing methods, but it's not the whole story. Some representations score modestly under a linear probe but fine-tune very well ([masked autoencoders](mae/#frozen-features-are-the-weak-spot), a couple of years later, are the famous case). Keep that in mind when you read later papers that switch to fine-tuning numbers.
 
 ## Crop + color is the crucial pair
 page: 5

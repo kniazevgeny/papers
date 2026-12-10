@@ -207,7 +207,7 @@ topic: Augmentation
 
 The comparison favours BYOL clearly. In absolute terms it still loses 13 points with crops alone, so the augmentations remain what defines the representation, as in [SimCLR's core idea](simclr/#the-core-idea-in-one-line). The conclusion on page 10 says as much: BYOL "remains dependent on existing sets of augmentations that are specific to vision", and carrying it to other kinds of data means designing new ones.
 
-That dependence is the opening for masked autoencoders, where the training signal comes from hiding part of the input and crops alone are enough.
+That dependence is the opening for [masked autoencoders](mae/#almost-no-augmentation-needed), where the training signal comes from hiding part of the input and crops alone are enough.
 
 ## A slow target, but not a frozen one
 page: 8

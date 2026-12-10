@@ -280,4 +280,4 @@ The support is an argument from the common factor: five methods differ in many w
 
 What the paper does establish is narrower and still useful: within this family, the pieces that looked essential (negatives, momentum, clustering) can each be removed.
 
-A year later the same two authors led MAE, which has a single branch, a single view and almost no augmentation, and matches or passes these methods when fine-tuned. Two-view invariance turned out to be one route to good representations among several.
+A year later the same two authors led [MAE](mae/), which has a single branch, a single view and almost no augmentation, and matches or passes these methods when fine-tuned. Two-view invariance turned out to be one route to good representations among several.
