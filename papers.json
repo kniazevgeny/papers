@@ -200,5 +200,19 @@
     "added": "2026-12-10",
     "summary": "How an ultrasound image is formed from per-element echoes: sum along each pixel's hyperbola. A tutorial with two practical rules, an f-number from element directivity and a speed of sound from phase coherence, tested on one phantom and eight carotids.",
     "builds_on": []
+  },
+  {
+    "slug": "dust3r",
+    "short": "DUSt3R",
+    "title": "DUSt3R: Geometric 3D Vision Made Easy",
+    "authors": "Wang, Leroy, Cabon, Chidlovskii, Revaud",
+    "year": 2024,
+    "url": "https://arxiv.org/abs/2312.14132",
+    "pdf": "https://arxiv.org/pdf/2312.14132v3",
+    "added": "2026-12-10",
+    "summary": "Two photos in, two pointmaps out, both in the first camera's frame: no intrinsics, no poses, no matching step. Cameras, depth and matches are read off afterwards. Supervised on 8.5M pairs from CroCo-pretrained weights; robust where SfM fails, several times less precise where it works.",
+    "builds_on": [
+      { "slug": "mae", "why": "initialized from CroCo, MAE-style masked reconstruction with a second unmasked view" }
+    ]
   }
 ]
