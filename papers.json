@@ -103,5 +103,18 @@
     "builds_on": [
       { "slug": "egnn", "why": "equivariant graph layers with vector–scalar updates on both nodes and edges" }
     ]
+  },
+  {
+    "slug": "universal-brain",
+    "short": "Universal Brain Model",
+    "title": "Universal Brain Model: a unified architecture to scale with human brain activity",
+    "authors": "Banville, d'Ascoli, Dahan, Gadonneix, Aristimunha, … King",
+    "year": 2026,
+    "url": "https://github.com/facebookresearch/universal-brain",
+    "pdf": "https://raw.githubusercontent.com/facebookresearch/universal-brain/main/paper/universal_brain_model.pdf",
+    "license": "Public PDF in MIT-licensed repo facebookresearch/universal-brain",
+    "added": "2026-12-10",
+    "summary": "One masked autoencoder for EEG, MEG, iEEG, fMRI and fNIRS: each sensor's half-second becomes a token placed in a shared head space. It tops the authors' own five-device benchmark, and the notes read how that is counted.",
+    "builds_on": []
   }
 ]
