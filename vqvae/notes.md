@@ -19,7 +19,7 @@ This paper changes two things, as the abstract says: the codes are **discrete**,
 
 The motivation is a failure mode called **posterior collapse**. Give a VAE a very strong decoder, such as PixelCNN, which generates an image pixel by pixel, each conditioned on the ones before. It can model the data well with no help from $z$, so the KL term pushes $q(z \mid x)$ onto the prior and the latents end up carrying nothing. Discrete codes, it turns out, [resist that](#the-test-that-breaks-ordinary-vaes).
 
-This is the paper behind the word "token" for images. Every later system that turns a picture into a sequence of integers for a transformer descends from it, and GIVT is the paper that asks whether the integers were needed.
+This is the paper behind the word "token" for images. Every later system that turns a picture into a sequence of integers for a transformer descends from it, and [GIVT](givt/) is the paper that asks whether the integers were needed.
 
 ## Tokens index a learned table
 page: 3
@@ -45,7 +45,7 @@ So, is "embeddings as tokenizer" a thing? There are two senses, and this paper i
 - **Input side.** A ViT, or the [Universal Brain Model](universal-brain/#a-token-is-one-sensor-for-half-a-second), maps each patch to a vector with a linear layer or small network and calls that vector the token. Nothing is discrete.
 - **Discrete tokens.** Here the embedding is followed by a nearest-neighbour lookup, so the token is an *index*, and the codebook is the vocabulary. Only this kind can be predicted with a softmax, as words are.
 
-GIVT is the third option: keep continuous vectors and still generate them autoregressively.
+[GIVT](givt/#two-changes-to-a-standard-decoder) is the third option: keep continuous vectors and still generate them autoregressively.
 
 ## Copy the gradient across the argmin
 page: 3
@@ -146,7 +146,7 @@ To generate, sample a token grid from the prior one token at a time, then decode
 
 The point of the split is where capacity goes. A PixelCNN on raw pixels spends most of its effort on local texture. On a $32 \times 32$ grid of tokens, each standing for a 4 × 4 patch, it models layout and objects, and the decoder handles texture. The paper also notes the practical gain: sampling 1,024 tokens is far faster than sampling 49,152 pixel values.
 
-This two-stage template, tokenizer then sequence model over tokens, is what VQGAN, DALL·E and MaskGIT later scaled with transformers in place of the PixelCNN. GIVT keeps the two stages and removes the quantizer. Joint training of prior and VQ-VAE is "left as future research" here.
+This two-stage template, tokenizer then sequence model over tokens, is what VQGAN, DALL·E and MaskGIT later scaled with transformers in place of the PixelCNN. [GIVT](givt/#the-vq-recipe-and-what-it-costs) keeps the two stages and removes the quantizer. Joint training of prior and VQ-VAE is "left as future research" here.
 
 ## Discrete, at nearly no cost in likelihood
 page: 5
@@ -223,12 +223,12 @@ quote: and has no variance issues
 tag: Caveat
 topic: Limits
 
-**Codebook use.** The paper never reports how many of the $K$ codewords are actually used. Codewords that no encoder output is nearest to get no updates and stay dead. This became the standard problem with VQ: as GIVT puts it, a large vocabulary "can lead to low vocabulary utilization", and later work added codebook resets, entropy penalties and lower-dimensional lookups to fight it (GIVT's account).
+**Codebook use.** The paper never reports how many of the $K$ codewords are actually used. Codewords that no encoder output is nearest to get no updates and stay dead. This became the standard problem with VQ: as GIVT puts it, a large vocabulary "can lead to low vocabulary utilization", and later work added codebook resets, entropy penalties and lower-dimensional lookups to fight it ([GIVT's account](givt/#the-vq-recipe-and-what-it-costs)).
 
 **"No variance issues"** is true of the gradient, which is deterministic, but that gradient is [biased](#copy-the-gradient-across-the-argmin) and the bias is not studied.
 
 **Evaluation.** Apart from one CIFAR-10 likelihood table and the phoneme mapping, the evidence is samples and reconstructions shown in figures, with no FID or listening test. The video experiment (page 8) is also qualitative.
 
-**Two stages.** The tokenizer is fixed before the prior sees it, so the codes are chosen for reconstruction, not for being easy to model. GIVT makes this trade-off explicit with its β sweep.
+**Two stages.** The tokenizer is fixed before the prior sees it, so the codes are chosen for reconstruction, not for being easy to model. GIVT makes this trade-off explicit with its [β sweep](givt/#easy-to-reconstruct-versus-easy-to-model).
 
 None of this undoes the contribution. The paper is short and its claims are mostly qualitative, but the recipe (nearest-neighbour codebook, straight-through, commitment loss, a prior over tokens) is the one still in use.

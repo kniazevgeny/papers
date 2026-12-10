@@ -88,7 +88,7 @@ Position lives in the token, in **one head coordinate system for all devices**, 
 Two things not to confuse this with:
 
 - The **discrete codes** in this paper are prediction *targets* on the output side ([the quantizer note](#discrete-targets-from-k-means-not-from-a-tokenizer-network)).
-- LaBraM, BrainOmni and NeuroRVQ pretrain a separate "neural tokenizer", a VQ autoencoder that emits codes. This model has none (p. 58).
+- LaBraM, BrainOmni and NeuroRVQ pretrain a separate "neural tokenizer", a [VQ autoencoder](vqvae/#tokens-index-a-learned-table) that emits codes. This model has none (p. 58). [GIVT](givt/#discrete-or-continuous-tokens-where-this-leaves-the-question) sets the discrete and continuous options side by side.
 
 ## How each device becomes 1,024 tokens
 page: 3

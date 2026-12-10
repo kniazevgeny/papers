@@ -226,5 +226,20 @@
     "added": "2026-12-10",
     "summary": "Where image and audio tokens come from: snap each encoder output to its nearest codebook vector, copy gradients straight through, and fit an autoregressive prior to the resulting integers afterwards. The notes are plain that the VAE part is nominal and the evidence mostly qualitative.",
     "builds_on": []
+  },
+  {
+    "slug": "givt",
+    "short": "GIVT",
+    "title": "GIVT: Generative Infinite-Vocabulary Transformers",
+    "authors": "Tschannen, Eastwood, Mentzer",
+    "year": 2023,
+    "url": "https://arxiv.org/abs/2312.02116",
+    "pdf": "https://arxiv.org/pdf/2312.02116v4",
+    "license": "arXiv v4 · CC BY 4.0",
+    "added": "2026-12-10",
+    "summary": "The VQ recipe without the quantizer: a transformer reads real-valued VAE latents through a linear layer and predicts a Gaussian mixture for the next one. It beats VQ token models and comes close to diffusion. The notes set discrete and continuous tokens side by side.",
+    "builds_on": [
+      { "slug": "vqvae", "why": "same two stages, tokenizer then sequence model, with the codebook replaced by a Gaussian VAE and a mixture output" }
+    ]
   }
 ]
