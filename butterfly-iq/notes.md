@@ -118,7 +118,7 @@ What the chip offers:
 - **280 waveform generators** with seven output levels, so the pulse shape can be programmed: short pulses, chirps, coded sequences. A "delay mesh" passes each waveform from element to element, adding delay at each step, so 280 generators can drive 8,960 elements.
 - **Delays in both directions.** A 1D piezo array is focused in the elevation direction (across the array) by a fixed acoustic lens, chosen for one depth. Here the 64-element dimension is electronic too, so the elevation focus is set in software. That is the "virtual acoustic lens".
 
-The list at the end of the paragraph, "virtual lenses, virtual sources, cylindrical waves, or plane waves", is the transmit side of the delay-and-sum picture. Plane and diverging waves are what high-frame-rate imaging uses, including the four virtual sources of [transcranial ULM](ulm-transcranial/#frame-rate-and-scan-time-are-different-numbers).
+The list at the end of the paragraph, "virtual lenses, virtual sources, cylindrical waves, or plane waves", is the transmit side of the [delay-and-sum](das-beamforming/#travel-time-out-and-back) picture. Plane and diverging waves are what high-frame-rate imaging uses, including the four virtual sources of [transcranial ULM](ulm-transcranial/#frame-rate-and-scan-time-are-different-numbers).
 
 ## A push-pull pulser behind every element
 page: 3
@@ -171,7 +171,7 @@ The steps, in the order on the page:
 - **Column summing.** Add the decimated signals along the elevation direction, a partial beamform, which reduces the channel count again.
 - **Beamforming in stages** across the chip, the FPGA (a reprogrammable chip in the probe handle) and the phone. Each stage reduces the data before the next.
 
-Beamforming on I/Q data rather than raw RF is exactly the route the DAS paper recommends, for the same reason: it is cheaper and loses nothing needed for B-mode or Doppler.
+Beamforming on I/Q data rather than raw RF is exactly the route the [DAS paper recommends](das-beamforming/#i-q-data-and-the-phase-rotator), for the same reason: it is cheaper and loses nothing needed for B-mode or Doppler.
 
 Compare transcranial ULM, which writes **raw RF from every channel** to disk at several Gb/s and processes it offline ([frame rate vs scan time](ulm-transcranial/#frame-rate-and-scan-time-are-different-numbers)). Research methods that need per-channel raw data, like its aberration correction, are exactly what a data-reducing handheld design gives up, unless the chip's modes expose it.
 
@@ -194,7 +194,7 @@ With $\lambda = c/f$ and the 208 µm pitch:
 
 So the sentence above is precise: steering at low frequency, broadband at high frequency. The one pitch works because each emulated probe uses the array the way that probe would, not because the array has no compromise. This is my reading of the trade-off. The paper gives no beam patterns at the extremes.
 
-The DAS paper's f-number is the receive-side version of the same element geometry.
+The [DAS paper's f-number](das-beamforming/#how-much-of-the-hyperbola-to-use) is the receive-side version of the same element geometry.
 
 ## 200 µm resolution, and what "13 indications" means
 page: 5

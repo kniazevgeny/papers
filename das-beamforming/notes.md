@@ -1,0 +1,244 @@
+Notes for "So you think you can DAS?" (Perrot, Polichetti, Varray, Garcia; Ultrasonics 2021). Page numbers
+follow the arXiv v3 PDF. Format is described at the top of lib.js; run `node tools/check.mjs das-beamforming` after editing.
+
+## A tutorial on the step every ultrasound image goes through
+page: 1
+quote: Delay-and-sum (DAS) is the most widespread digital beamformer in high-frame-rate ultrasound imaging
+tag: Context
+topic: Background
+
+An ultrasound probe does not record an image. Each element records a voltage over time, the echoes from everything in front of it mixed together. **Beamforming** turns those per-element traces into pixels. Delay-and-sum is the plainest way to do it: for each pixel, work out when that pixel's echo reached each element, read each trace at that time, and add.
+
+This paper is a viewpoint, not a new method. It writes DAS down carefully, gives working Matlab code (the appendix) and argues that two settings are often chosen badly: the **receive f-number** and the **speed of sound**. Its complaint is about fairness. Fancier beamformers are usually benchmarked against DAS, and a badly tuned DAS makes them look better than they are.
+
+Where it sits in the library:
+
+- [Transcranial ULM](ulm-transcranial/#use-the-bubble-as-a-guide-star-for-beamforming) beamforms with DAS from diverging waves and then corrects the delays the skull distorts. This paper is the uncorrected baseline.
+- The [Butterfly probe](butterfly-iq/#from-448-gbps-to-a-usb-cable) runs "multistage delay-and-sum" split between its chip, FPGA and phone.
+
+"Ultrafast" in the paper means images built from a few wide, unfocused transmits rather than hundreds of focused lines. The authors call the term a misnomer and use it anyway.
+
+## Travel time out and back
+page: 3
+quote: a plane wave is a limiting case of a circular wave
+tag: Math
+topic: Delays
+
+Everything in DAS comes from one number per pixel and element: how long the echo took. Put the array along $z = 0$, element $i$ at $x_i$, a scatterer at $\mathbf{X}_s = (x_s, z_s)$, and assume one speed of sound $c$:
+
+$$
+\tau_i(\mathbf{X}_s) = \frac{d_{\text{TX}}(\mathbf{X}_s) + d_{\text{RX}}(\mathbf{X}_s, x_i)}{c} - t_0
+$$
+
+**Receive** is the same for every transmit: a straight line from scatterer back to element.
+
+$$
+d_{\text{RX}} = \sqrt{(x_i - x_s)^2 + z_s^2}
+$$
+
+**Transmit** depends on what was fired. Two kinds are used for fast imaging:
+
+- **Diverging (circular) wave.** The array fires as if from a **virtual source** $(x_0, z_0)$ behind it. For a source behind the middle of the array, $d_{\text{TX}} = \lVert \mathbf{X}_s - \mathbf{X}_0 \rVert - |z_0|$: distance from the virtual source, minus the part travelled before reaching the array.
+- **Plane wave** tilted by $\theta$. Push the virtual source to infinity and the expression becomes linear in position (Eq. 6, derived in the appendix): $d_{\text{TX}} = z_s \cos\theta + (\operatorname{sgn}(\theta)\, L/2 - x_s) \sin\theta$. With no tilt it is just $z_s$.
+
+$t_0$ absorbs everything not in the geometry: when recording started, the delay through the probe's lens, the pulse length.
+
+Transcranial ULM uses the diverging case: four virtual sources 11.44 mm behind a 19.2 mm array, giving an 80° fan suited to a small acoustic window. [The paper's frame-rate note](ulm-transcranial/#frame-rate-and-scan-time-are-different-numbers) is about combining those four.
+
+## Each scatterer draws a hyperbola
+page: 3
+quote: the presence of a scatterer is indicated by a hyperbolic signature
+tag: Core idea
+topic: Delays
+
+Stack the element traces side by side, element position across and time down. A single point scatterer shows up as a curve: earliest at the element directly above it, later at elements further away. Since $\tau_i$ grows like $\sqrt{(x_i - x_s)^2 + z_s^2}$, the curve is a **hyperbola** (Eq. 7, Fig. 3).
+
+DAS reads that picture backwards. For pixel $\mathbf{X}_s$, it sums the data along the hyperbola that pixel *would* make:
+
+$$
+s_{\text{bf}}(\mathbf{X}_s) = \sum_{i} s_i\big(\tau_i(\mathbf{X}_s)\big)
+$$
+
+If a scatterer is really there, the samples line up in phase and add up. If not, they hold unrelated echoes with random phases and mostly cancel. Every pixel is computed independently, which is why DAS parallelizes trivially.
+
+Two details:
+
+- The samples needed fall between recorded ones, so each is **interpolated**: linear interpolation is the paper's default.
+- The speed of sound sets the hyperbola's shape: faster sound gives a flatter curve. Use the wrong $c$ and DAS sums along the wrong curve ([the speed-of-sound note](#picking-the-speed-of-sound-from-the-data)).
+
+The model behind this has three assumptions, listed on page 2: linear propagation, straight rays, and weak scattering (each echo bounces once). The skull in [transcranial ULM](ulm-transcranial/#use-the-bubble-as-a-guide-star-for-beamforming) breaks the straight-ray one, and the bubble-based correction there fixes the delays per element instead.
+
+## I/Q data and the phase rotator
+page: 4
+quote: Summation and demodulation are non-commutating operators.
+tag: Math
+topic: Signals
+
+A raw trace is **RF** (radio frequency): a carrier at the probe's center frequency $f_c$, a few MHz, whose amplitude carries the echo. Most systems first convert it to **I/Q**: multiply by $e^{-2\pi i f_c t}$ and low-pass filter. What remains is a complex signal whose magnitude is the echo envelope (what B-mode displays) and whose phase is what Doppler measures. It changes slowly, so it can be sampled far less often.
+
+The catch: once the carrier is removed, a delay no longer shifts the phase the way it would have. Delaying I/Q by $\tau$ and adding is not the same as delaying RF and then demodulating. To put back the phase the carrier would have accumulated, each term gets a **phase rotator**:
+
+$$
+IQ_{\text{bf}}(\mathbf{X}_s) = \sum_{i} IQ_i\big(\tau_i(\mathbf{X}_s)\big)\, e^{2\pi i f_c \tau_i(\mathbf{X}_s)}
+$$
+
+Without it, the terms of the sum would be combined with phase errors and cancel where they should add.
+
+Why bother: RF has to be beamformed on a grid fine enough to detect the envelope afterwards. I/Q can be beamformed straight onto the display grid, even a single pixel. Fewer samples in, fewer pixels out. The [Butterfly chip](butterfly-iq/#from-448-gbps-to-a-usb-cable) demodulates to I/Q right after its ADCs for the same reason.
+
+## How much of the hyperbola to use
+page: 5
+quote: it is recommended to use the top part only of the hyperbolas
+tag: Math
+topic: Aperture
+
+An element hears best straight ahead. Its sensitivity at angle $\vartheta$ from its axis, for an element of width $W$ at wavelength $\lambda$, is
+
+$$
+D(\vartheta) = \cos\vartheta \, \operatorname{sinc}\!\left(\frac{\pi W}{\lambda} \sin\vartheta\right)
+$$
+
+The far ends of a hyperbola come from elements looking at the pixel from a steep angle. They contribute mostly noise. So DAS uses only elements within an angle $\alpha$ of the pixel, expressed as the **receive f-number**, depth over aperture width:
+
+$$
+f_\# = \frac{z}{\text{aperture}} = \frac{1}{2 \tan\alpha}, \qquad \text{use element } i \text{ only if } |x_s - x_i| \le \frac{z_s}{2 f_\#}
+$$
+
+The aperture grows with depth, keeping the viewing angle constant. $f_\# = 0$ means all elements, always.
+
+The paper's rule: choose $\alpha$ where directivity falls to −3 dB, $D(\alpha) = 0.71$, using the shortest significant wavelength $\lambda = c/(f_c + B/2)$. For $W/\lambda = 1$ this gives $f_\# \approx 1.2$, and for their 5 MHz probe ($W/\lambda \approx 1.17$) $f_\# \approx 1.4$.
+
+The rule depends on element width in wavelengths, so it shifts with the probe. My numbers, from the same equation:
+
+| probe | $W/\lambda$ | $f_\#$ |
+|---|---:|---:|
+| 5 MHz vascular linear array (paper) | 1.17 | 1.4 |
+| typical cardiac phased array | 0.5 | 0.7 |
+| ULM's XP 5-1 (0.2 mm pitch) at its 2 MHz transmit | ≤ 0.26 | ≈ 0.56 |
+| the same probe at its upper band edge, about 4.2 MHz | ≤ 0.55 | ≈ 0.7 |
+
+Small elements are nearly omnidirectional, so phased arrays tolerate a wide aperture. At ULM's depths the rule hardly binds anyway: at 60 mm, an f-number of 0.56–0.7 would ask for an aperture of 86–107 mm, and the probe is 19.2 mm wide. There the probe's size limits the lateral resolution, as [the ULM paper's 1–5 mm figure](ulm-transcranial/#why-use-2-mhz-through-the-temple) reflects. The f-number matters most near the probe.
+
+## Apodization: the weights the paper leaves at one
+page: 9
+quote: perform a weighted sum and adjust the weights to the data
+tag: Method
+topic: Aperture
+
+**Apodization** means weighting each element's contribution before summing:
+
+$$
+s_{\text{bf}}(\mathbf{X}_s) = \sum_i w_i(\mathbf{X}_s)\, s_i\big(\tau_i(\mathbf{X}_s)\big)
+$$
+
+The f-number is the simplest apodization: weight 1 inside the aperture, 0 outside, a rectangular window. The paper's Eq. 15 uses exactly that. It never discusses tapered windows, which are the standard alternative:
+
+- A **rectangular** aperture gives the narrowest main beam but high **sidelobes**, response to things beside the pixel. In a picture, that shows up as haze filling dark regions like vessels and cysts.
+- A **tapered** window (Hann, Tukey) down-weights the edge elements. Sidelobes drop and contrast improves, at the cost of a slightly wider beam, which is lower lateral resolution.
+
+This is the usual window trade from spectral analysis: the aperture is to the beam pattern what a time window is to a spectrum. Apodization can be applied on transmit too, which is what the [Butterfly paper](butterfly-iq/#transmit-delays-at-6-25-ns-and-a-lens-in-software) means by "apodized" waveforms.
+
+The sentence quoted here is about the next step: **adaptive** beamformers, such as minimum variance or coherence-factor weighting, compute the weights from the data at each pixel. The paper's view of them is skeptical in three ways: they cost more, they can distort the phase Doppler relies on, and their gains are measured on phantoms with metrics that may not matter clinically. Its practical point stands either way: a comparison against DAS means little unless DAS had a sensible f-number and speed of sound.
+
+## Picking the speed of sound from the data
+page: 5
+quote: The idea is to determine the speed of sound that returns the hyperbolas with minimal phase dispersion.
+tag: Method
+topic: Speed of sound
+
+Scanners assume 1,540 m/s, an average for soft tissue. Fat is slower, and phantoms drift with temperature. A wrong $c$ means summing along the wrong hyperbolas.
+
+The test: with the right $c$, the samples along each hyperbola should have nearly the same phase, since they are the same echo. With the wrong $c$ their phases spread. The paper scores a candidate $c$ by
+
+$$
+\mathcal{Q}_p(c) = \sum_{k=1}^{M} \frac{\big|IQ_{\text{bf}}(\mathbf{X}_s^{(k)})\big|^2}{\operatorname{Var}(\varphi)_k}, \qquad \hat c = \arg\max_c \mathcal{Q}_p(c)
+$$
+
+over $M$ pixels: brightness after beamforming divided by the variance of the unwrapped phase along that pixel's hyperbola. Yoon et al., whom the paper credits, minimized the phase variance alone. Weighting by intensity lets bright speckle dominate the vote. The Matlab function `ezsos` in the appendix runs a 1D search between 1,200 and 1,700 m/s.
+
+What it is: **one constant per scan**, an average, not a map. A few hundred pixels and a single transmit suffice. It cannot model a medium where speed varies from place to place, and the paper says so on page 1. The skull is the extreme case, and [ULM handles it differently](ulm-transcranial/#use-the-bubble-as-a-guide-star-for-beamforming): a separate delay correction for each element, estimated from isolated bubbles, per region.
+
+## DAS is one sparse matrix
+page: 6
+quote: is large but very sparse since it mostly contains zero-valued elements
+tag: Method
+topic: Implementation
+
+The sum is linear in the data, so the whole beamformer is a matrix. Stack all I/Q samples from all elements into one vector, $n_s N_e$ long, and
+
+$$
+\mathbf{IQ}_{\text{bf}} = \mathbf{F}_{\text{DAS}}\, \mathbf{IQ}
+$$
+
+Row $k$ of $\mathbf{F}_{\text{DAS}}$ belongs to pixel $k$. It holds the interpolation weights for the samples on that pixel's hyperbola, times the phase rotators, and zeros outside the f-number aperture. Each row touches at most $q$ samples per element, $q = 2$ for linear interpolation, so with 1,000 samples per element, over 99.8% of the matrix is zero.
+
+Consequences:
+
+- **Build once, reuse.** As long as the probe, transmit and pixel grid stay the same, the matrix is fixed. Beamforming a frame is then one sparse matrix–vector product, fast on a GPU. Several frames with the same transmit are a sparse matrix times a dense matrix.
+- **Everything is in the matrix.** Delays, aperture, apodization and speed of sound are all baked in. Changing $c$ means rebuilding it, which is what `ezsos` does inside its search.
+
+For ML readers: DAS is a **fixed linear layer** with geometry-derived weights. That is why learned beamformers can start from it, and why, as the discussion notes, a learned beamformer trained to imitate DAS images inherits whatever settings produced them.
+
+## Coherent compounding: several transmits, one image
+page: 7
+quote: generated by coherent compounding with the whole dataset
+tag: Method
+topic: Compounding
+
+One plane wave lights up the whole field at once but focuses nothing on transmit, so the image is blurry and low in contrast. **Coherent compounding** fixes this by firing several waves at different angles (or from different virtual sources), beamforming each with its own $d_{\text{TX}}$, and summing the complex results **before** taking the envelope:
+
+$$
+IQ_{\text{comp}}(\mathbf{X}_s) = \sum_{k=1}^{N_{\text{tx}}} IQ_{\text{bf}}^{(k)}(\mathbf{X}_s)
+$$
+
+At each pixel, the echoes from all angles arrive in phase and add. Elsewhere they disagree and cancel. The effect is a transmit focus at every pixel, synthesized after the fact. Summing envelopes instead (*incoherent* compounding) only averages speckle; [Butterfly](butterfly-iq/#from-448-gbps-to-a-usb-cable) offers both.
+
+The cost is time: frame rate is the pulse repetition rate divided by $N_{\text{tx}}$. The paper's numbers show the trade (Fig. 8, read off the plots):
+
+| | transmits | CNR | lateral resolution |
+|---|---:|---:|---:|
+| one plane wave | 1 | about 7 dB | about 0.6 mm |
+| full PICMUS set, −16° to +16° | 75 | about 12 dB | about 0.5 mm |
+
+**CNR** (contrast-to-noise ratio) measures how well a dark cyst stands out from speckle. **FWHM**, full width at half maximum, is how wide a thin wire looks: lateral resolution.
+
+The in vivo carotid scans compromise with 5 angles at over 6 kHz. [Transcranial ULM](ulm-transcranial/#frame-rate-and-scan-time-are-different-numbers) compounds 4 diverging waves, fired at 4,900 Hz, into 800 Hz frames: few enough angles to track moving bubbles, enough to see them.
+
+## The physical rules match the brute-force optimum
+page: 8
+quote: These values determined using a brute-force search were consistent with those estimated by physical reasoning
+tag: Result
+topic: Validation
+
+On the PICMUS phantom (a public plane-wave dataset from a 128-element 5 MHz linear array), the two rules predicted:
+
+- **f-number 1.4**, from directivity at −3 dB.
+- **Speed of sound 1,570 m/s**, from maximizing $\mathcal{Q}_p$ on a single plane wave.
+
+Sweeping both parameters over a grid, contrast and lateral resolution peaked at $c \approx$ 1,550–1,600 m/s and $f_\# \approx$ 1.1–1.6. Both predictions fall inside. Fig. 9 maps the error relative to the optimum over both parameters at once. For lateral resolution the good region is a narrow band in speed of sound; for contrast it is broader.
+
+Fig. 8 also shows the cost of $f_\# = 0$ (all elements always): CNR falls and the wire images widen. The in vivo carotid (Fig. 11, page 8) makes the same point visibly, with artifacts filling the vessel lumen at full aperture.
+
+That is the paper's evidence base for its rules: **one phantom dataset**, one probe, single-plane-wave images, and eight carotid scans with another linear array. The f-number threshold itself was "heuristically found" (page 8). Treat both rules as good defaults for linear arrays, not as derived optima.
+
+## An "apparent" speed of 1,400 m/s
+page: 8
+quote: This value may seem abnormally low.
+tag: Caveat
+topic: Speed of sound
+
+In eight healthy carotids, maximizing $\mathcal{Q}_p$ gave $1{,}510 \pm 41$ m/s. In one subject it gave **1,400 m/s**, below any plausible soft tissue.
+
+The authors' reading is honest: the number "probably does not reflect" the true average speed. It is the constant that makes the image best by their metric, and it may be compensating for things DAS does not model: fat layers, air, aberration. So $\hat c$ is a **focusing parameter**, not a measurement of the tissue. Using it as a diagnostic quantity, as the discussion suggests for fatty liver, would need a separate validation.
+
+They also say that in vivo the speed-of-sound correction changed the image little, apart from stretching it in depth: depth is computed from time with $c$, so changing $c$ rescales the $z$ axis. The f-number made the visible difference. Their conclusion, that speed of sound matters "mainly for calibration or in vitro comparisons", is more modest than the abstract.
+
+## A speculation that points at ULM
+page: 9
+quote: there might nevertheless be some interest in super-resolution localization of microbubbles
+tag: Context
+topic: Localization
+
+The authors flag this as speculation, and it is the link to [transcranial ULM](ulm-transcranial/). ULM finds each bubble by locating the peak or centroid of its blurry spot, the point spread function (PSF), far more precisely than the spot's width ([localizing is not resolving](ulm-transcranial/#localizing-a-point-is-not-resolving-two-points)). A wrong speed of sound distorts the PSF and shifts where its center lands, so tuning $c$ could make localization more robust.
+
+Through the skull the problem is bigger than one constant. The ULM paper estimates a **per-element delay error** from bubbles and re-beamforms with corrected delays per region. In the terms used here, it replaces the hyperbola from one global $c$ with a measured one ([guide star](ulm-transcranial/#use-the-bubble-as-a-guide-star-for-beamforming)). The $\mathcal{Q}_p$ idea, phases aligned along the right curve, is the same principle, applied with one parameter instead of 96.
