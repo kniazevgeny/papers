@@ -2,3 +2,4 @@
 # PDFs are loaded from their source (papers.json "pdf"); local copies are only for tools/
 */paper.pdf
 .context/
+__pycache__/

@@ -1,9 +1,9 @@
 // node tools/check.mjs                   check every paper in papers.json
-// node tools/check.mjs <slug>            check tags, quotes (found on their page) and links in a paper's notes
+// node tools/check.mjs <slug>            check tags, quotes (found on their page), links and image/clip files in a paper's notes
 // node tools/check.mjs <slug> --dump 3   print page 3 text (to pick quotes from)
 import fs from 'node:fs';
 import * as pdfjs from '../vendor/pdfjs/pdf.min.mjs';
-import { parseNotes, findQuote, KINDS, slugify } from '../lib.js';
+import { parseNotes, findQuote, KINDS, slugify, clipFiles } from '../lib.js';
 
 pdfjs.GlobalWorkerOptions.workerSrc = new URL('../vendor/pdfjs/pdf.worker.min.mjs', import.meta.url).href;
 const root = new URL('../', import.meta.url);
@@ -43,6 +43,11 @@ async function check(slug) {
     // The reader already sees this page next to the card; a cutout of it repeats what's in view.
     for (const [, p] of n.body.matchAll(/\(crop:(\d+)\//g)) {
       if (Math.abs(Number(p) - n.page) <= 1) problems.push(`crop of page ${p} duplicates what is beside the note; use an external image or a far-away page`);
+    }
+    // ![caption](file) from the paper folder: the file must exist, and a clip needs all three of its files.
+    for (const [, src] of n.body.matchAll(/!\[.*?\]\(([^)\s]+)/g)) {
+      if (/^([a-z]+:|\/)/i.test(src)) continue; // crop:, http: and absolute paths are not files in this folder
+      for (const f of clipFiles(src) || [src]) if (!fs.existsSync(new URL(`${slug}/${f}`, root))) problems.push(`missing file ${slug}/${f}`);
     }
     // [x](#note-slug), [x](paper/) and [x](paper/#note-slug)
     for (const [, p = slug, hash] of n.body.matchAll(/\]\((?:([\w-]+)\/)?(?:#([\w-]+))?\)/g)) {
