@@ -176,5 +176,17 @@
     "added": "2026-12-10",
     "summary": "Hide 75% of an image's patches, run the encoder on the rest, reconstruct pixels with a small decoder. Strong once fine-tuned and cheap to pretrain; the notes are plain about the weaker frozen features and about what \"scalable\" was tested on.",
     "builds_on": []
+  },
+  {
+    "slug": "butterfly-iq",
+    "short": "Butterfly iQ",
+    "title": "Ultrasound-on-chip platform for medical imaging, analysis, and collective intelligence",
+    "authors": "Rothberg, Ralston, Rothberg, Martin, Zahorian, … Fife",
+    "year": 2021,
+    "url": "https://doi.org/10.1073/pnas.2019339118",
+    "license": "© 2021 the authors, CC BY 4.0",
+    "added": "2026-12-10",
+    "summary": "A whole ultrasound scanner on one chip: 8,960 capacitive membranes bonded onto the CMOS that drives and reads them, so one handheld probe stands in for three. The notes explain how a CMUT works and where the 8,960 becomes 1,120.",
+    "builds_on": []
   }
 ]
