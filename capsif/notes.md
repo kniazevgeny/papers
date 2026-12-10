@@ -144,11 +144,33 @@ quote: Metrics for CAPSIF:Voxel inputting PDB or AF2 structures.
 tag: Result
 topic: Robustness
 
-On predicted versions of the test structures, CAPSIF:V's mean Dice changes from **0.597 to 0.586**, and MCC from **0.599 to 0.598**. Those averages support some robustness to the tested structural changes.
+### The setup
+Every test protein so far came from the **PDB**: an experimentally solved structure, crystallized *with the sugar bound* and the sugar then deleted. In real use you usually don't have that. You have a sequence and a structure **predicted by AlphaFold2 (AF2)**, with no sugar involved. So the authors re-predicted each test protein with AF2 and ran CAPSIF:V on both versions. Same proteins, same true labels, only the input structure differs.
+
+### The numbers
+On the AF2 versions, CAPSIF:V's mean Dice changes from **0.597 to 0.586**, and MCC from **0.599 to 0.598**. Those averages support some robustness to the tested structural changes.
 
 The trade-off is visible in the other metrics: precision falls from **0.598 to 0.508**, recall rises from **0.647 to 0.744**, and coverage falls from **94.4% to 85.0%**. DCC improves from **4.48 to 3.76 Å**, but is conditional on producing a prediction. A lower conditional distance alongside more complete failures is not uniformly better performance.
 
-These are paired inputs for the existing test proteins, not a new independent test population.
+These are paired inputs for the existing test proteins, not a new independent test population. Why the averages hide failures is [the next note](#small-backbone-errors-can-erase-the-pocket).
+
+## Small backbone errors can erase the pocket
+page: 7
+quote: removed for some of the small backbone errors produced by AF2
+tag: Caveat
+topic: Robustness
+
+The full sentence: CAPSIF:V finds *no* binding site on **15%** of AF2 structures, against **5%** of PDB structures, "suggesting that the signal about sugar binding is removed for some of the small backbone errors produced by AF2."
+
+In plainer words: the **backbone** is the protein's main chain, which sets its overall shape. AF2 usually gets it right to within about an ångström, but small shifts in the wrong place can flatten or close the pocket. CAPSIF:V reads pocket *shape* from the voxel grid, so with the pocket gone it predicts nothing at all, rather than a slightly worse site.
+
+### Pairwise, not averaged
+Comparing each protein's two inputs, PDB beats AF2 by at least 0.15 Dice on **14.9%** of proteins, and AF2 beats PDB by that margin on **8.7%**. The rest are within 0.15. So the near-identical means come from a mostly-similar majority plus failures on *both* sides that partly cancel.
+
+### What isn't shown
+- The "backbone errors" explanation is the authors' hypothesis. The paper doesn't measure the pocket error in the failed cases.
+- The PDB inputs have an advantage built in: they were solved with the sugar present, so the pocket is already in its bound shape. An AF2 model has no sugar, so it may show the unbound shape. *(My inference; the paper doesn't separate this from AF2 error.)*
+- AF2's own confidence score (pLDDT) doesn't predict which proteins fail ([see the confidence note](#confidence-is-not-an-established-failure-detector)), so you can't screen the failures out in advance.
 
 ## Confidence is not an established failure detector
 page: 8
