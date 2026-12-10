@@ -11,6 +11,16 @@ Unlike [SimCLR](simclr/) and [MoCo](moco/), CAPSIF is **supervised prediction**,
 
 The useful ML comparison is two geometric inductive biases on one small dataset. The paper does not establish a general winner between voxel networks and graph networks.
 
+## "Residue" means amino acid, not residual
+page: 2
+quote: obtaining residue-level interaction knowledge
+tag: Context
+topic: Terminology
+
+A **residue** is one amino acid inside a protein chain: when amino acids join, each loses a water molecule, and what remains is its residue. It has nothing to do with a statistical residual or a prediction error.
+
+So "residue-level interaction knowledge" means knowing *which amino acids* touch the sugar. Experimentally that takes a solved structure or mutational scanning, which mutates residues one at a time to see which ones break binding. CAPSIF predicts it from structure instead: one binds/doesn't-bind label per residue, scored by Dice overlap with the true contact set (see [what counts as a positive label](#what-counts-as-a-positive-label)).
+
 ## A small, curated dataset with a narrow scope
 page: 3
 quote: 521 training structures, 125 validation structures, and 162 test structures
