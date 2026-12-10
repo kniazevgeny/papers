@@ -214,5 +214,17 @@
     "builds_on": [
       { "slug": "mae", "why": "initialized from CroCo, MAE-style masked reconstruction with a second unmasked view" }
     ]
+  },
+  {
+    "slug": "vqvae",
+    "short": "VQ-VAE",
+    "title": "Neural Discrete Representation Learning",
+    "authors": "van den Oord, Vinyals, Kavukcuoglu",
+    "year": 2017,
+    "url": "https://arxiv.org/abs/1711.00937",
+    "pdf": "https://arxiv.org/pdf/1711.00937v2",
+    "added": "2026-12-10",
+    "summary": "Where image and audio tokens come from: snap each encoder output to its nearest codebook vector, copy gradients straight through, and fit an autoregressive prior to the resulting integers afterwards. The notes are plain that the VAE part is nominal and the evidence mostly qualitative.",
+    "builds_on": []
   }
 ]
