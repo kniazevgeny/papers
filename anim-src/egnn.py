@@ -63,11 +63,11 @@ class MessagePassing(Scene):
         self.add(edges, js, i_node, caption[0])
         self.wait(0.6)
 
-        # Messages: each neighbor sends one, computed from both features and the squared distance.
         def say(s):  # cross-fade the caption; a Transform would morph one string's letters into the other's
             old, caption[0] = caption[0], text(s, 34).move_to(caption[0])
             return AnimationGroup(FadeOut(old), FadeIn(caption[0]))
 
+        # Messages: each neighbor sends one, computed from both features and the squared distance.
         pulses = [Dot(p3(p), radius=0.11, color=AMBER).set_z_index(-1) for p in X[1:]]
         self.play(say("messages: features + distance²"), *[MoveAlongPath(d, Line(p3(p), p3(X[0]))) for d, p in zip(pulses, X[1:])],
                   rate_func=linear, run_time=1.1)
