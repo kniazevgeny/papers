@@ -108,6 +108,8 @@ On **TS-90** — a 90-protein subset of the original CAPSIF test set, and the se
 
 The defensible claim is the one the Discussion actually makes: CAPSIF2 "excels the most at a larger dataset containing ~1k structures with substantially larger sequence variability". The abstract's "outperforming previous models" and the section heading are stronger than the table. Also note that DR is this paper's own dataset, constructed here and split here, while TS-90 is the externally established benchmark — so the win is on home ground and the loss is on away ground. That does not make the DR result uninformative; it makes it a claim about breadth rather than a leaderboard victory.
 
+For what aggregate Dice on either set cannot catch, see [the same lab's later docking evaluation](protein-sugar-eval/#picap-then-capsif2-then-af3-the-pipeline-tried-once): on the receptor FZD1 it reports CAPSIF2 placing the carbohydrate pocket on the intracellular side, against AF3, CAPSIF:V and the experimental pull-downs.
+
 ## Averages hide a bimodal outcome
 page: 3
 quote: CAPSIF2 performs greater than 0.15 Dice better than PesTo-Carbs on 40% of targets
