@@ -143,8 +143,9 @@ body { margin: 0; }
 .loading { margin: 40vh auto 0; text-align: center; color: var(--muted); font-variant-numeric: tabular-nums; }
 .card-meta .topic { color: var(--ink); opacity: 0.7; font-weight: 600; }
 
-/* Phones: pages fill the width; the open note is a bottom sheet (#gutter), other cards stay hidden. */
-@media (max-width: 760px) {
+/* Phones, upright or sideways: pages fill the width; the open note is a bottom sheet (#gutter), other cards stay hidden.
+   Keep the query in step with `mobile` in app.js. */
+@media (max-width: 760px), (max-height: 500px) and (pointer: coarse) {
   #bar { gap: 10px; padding: 0 12px; }
   #bar .legend { display: none; }
   #bar .home { font-size: 0; } /* compact back arrow */
@@ -152,7 +153,10 @@ body { margin: 0; }
   #title { font-size: 14px; }
   #pageno { margin-right: 4px; }
   #zoom-label { display: none; }
-  #doc { padding: 8px 8px 60vh; gap: 0; }
+  #controls button { width: 40px; height: 40px; font-size: 20px; border-radius: 10px; } /* finger-sized */
+  /* Zoomed-in pages scroll sideways inside #doc. Were the page itself wider than the screen, the browser would
+     widen the layout viewport and the fixed note sheet would land below the visible screen. Pinch is ours (app.js). */
+  #doc { width: auto; justify-content: flex-start; overflow-x: auto; touch-action: pan-x pan-y; padding: 8px 8px 60vh; gap: 0; }
   #pages { gap: 8px; }
   #wire { display: none; }
   #gutter {

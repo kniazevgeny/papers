@@ -17,6 +17,7 @@ else showLibrary();
 // Library: papers newest-first, grouped by the month they were added, with links between them.
 async function showLibrary() {
   $('#title').textContent = 'Annotated papers';
+  $('#bar .home').hidden = true; // it links to this page
   const lib = $('#library');
   lib.hidden = false;
   $('#bar').insertBefore(legend(Object.keys(KINDS)), $('#controls'));
@@ -80,8 +81,8 @@ async function openPaper(paper) {
   };
   const [doc, md] = await Promise.all([task.promise, fetch(base + 'notes.md').then(r => (r.ok ? r.text() : ''))]);
   status.remove();
-  const pagesEl = $('#pages'), gutter = $('#gutter');
-  $('#doc').hidden = $('#controls').hidden = false;
+  const pagesEl = $('#pages'), gutter = $('#gutter'), docEl = $('#doc');
+  docEl.hidden = $('#controls').hidden = false;
 
   const pages = [];
   for (let n = 1; n <= doc.numPages; n++) {
@@ -93,14 +94,18 @@ async function openPaper(paper) {
     const hl = el('div', 'hl-layer'), text = el('div', 'textLayer');
     div.append(hl, text);
     pagesEl.append(div);
-    pages.push({ n, page, div, hl, text, width });
+    pages.push({ n, page, div, hl, text, width, height });
   }
   localStorage[`pages:${paper.slug}`] = doc.numPages; // for "read to p. X of N" in the library
 
-  // Phones: pages fit the screen width and the open note sits in a bottom sheet (the gutter, restyled in CSS).
-  const mobile = matchMedia('(max-width: 760px)');
-  let scale = mobile.matches ? Math.floor(((innerWidth - 16) / pages[0].width) * 100) / 100
-    : Math.round((Number(localStorage.zoom) || Math.min(2, Math.max(0.8, (innerWidth - 480) / pages[0].width))) * 20) / 20;
+  // Phones, upright or sideways: pages fit the screen width and the open note sits in a bottom sheet (the gutter,
+  // restyled in CSS). Their zoom is a multiple of that fit, remembered apart from the desktop zoom.
+  const mobile = matchMedia('(max-width: 760px), (max-height: 500px) and (pointer: coarse)');
+  const fit = () => Math.floor(((document.documentElement.clientWidth - 16) / pages[0].width) * 100) / 100;
+  const bounds = () => (mobile.matches ? [fit(), 3 * fit()] : [0.5, 3]);
+  const remembered = () => (mobile.matches ? fit() * (Number(localStorage['zoom:phone']) || 1)
+    : Math.round((Number(localStorage.zoom) || Math.min(2, Math.max(0.8, (innerWidth - 480) / pages[0].width))) * 20) / 20);
+  let scale = remembered();
   pagesEl.style.setProperty('--scale-factor', scale);
   $('#zoom-label').textContent = `${Math.round(scale * 100)}%`;
 
@@ -110,7 +115,7 @@ async function openPaper(paper) {
     for (const e of entries) {
       const p = pages.find(p => p.div === e.target);
       if (e.isIntersecting) { visible.add(p); paint(p); }
-      else { visible.delete(p); p.canvas?.remove(); p.canvas = null; p.painted = 0; }
+      else { visible.delete(p); drop(p.canvas); p.canvas = null; p.painted = 0; }
     }
   }, { rootMargin: '150% 0px' });
   pages.forEach(p => io.observe(p.div));
@@ -118,17 +123,23 @@ async function openPaper(paper) {
   async function paint(p) {
     if (p.painting || p.painted === scale) return;
     p.painting = true;
-    const s = scale, vp = p.page.getViewport({ scale: s * devicePixelRatio });
+    // iOS Safari leaves a canvas over 2^24 pixels blank: past that, draw fewer pixels and let CSS stretch them.
+    const s = scale, vp = p.page.getViewport({ scale: Math.min(s * devicePixelRatio, Math.sqrt(2 ** 24 / (p.width * p.height))) });
     const canvas = el('canvas');
     canvas.width = Math.floor(vp.width);
     canvas.height = Math.floor(vp.height);
     try { await p.page.render({ canvasContext: canvas.getContext('2d'), viewport: vp }).promise; }
     finally { p.painting = false; }
-    if (!visible.has(p)) return;
-    p.canvas?.remove();
+    if (!visible.has(p)) return drop(canvas);
+    drop(p.canvas);
     p.div.prepend(canvas);
     Object.assign(p, { canvas, painted: s });
     if (s !== scale) paint(p);
+  }
+
+  // Zeroing the size frees the pixels now; iOS otherwise holds on to them and soon refuses to draw more.
+  function drop(canvas) {
+    if (canvas) { canvas.width = canvas.height = 0; canvas.remove(); }
   }
 
   // Text layers scale with --scale-factor, so they are built once and survive zoom.
@@ -166,6 +177,7 @@ async function openPaper(paper) {
       gutter.scrollTop = 0;
       const h = active.hls[0]?.getBoundingClientRect();
       if (h && (h.top < BAR || h.bottom > innerHeight * 0.45)) scrollTo({ top: scrollY + h.top - BAR - innerHeight * 0.12, behavior: 'smooth' });
+      if (h && (h.left < 0 || h.right > innerWidth)) docEl.scrollBy({ left: h.left - 16, behavior: 'smooth' }); // zoomed in
     } else if (active) {
       const top = gutter.getBoundingClientRect().top + scrollY + tops[notes.indexOf(active)];
       if (top < scrollY + BAR || top + 120 > scrollY + innerHeight) scrollTo({ top: top - BAR - 80, behavior: 'smooth' });
@@ -244,7 +256,14 @@ async function openPaper(paper) {
     if (e.key === 'j') active.card.querySelector('.next').click();
     if (e.key === 'k') active.card.querySelector('.prev').click();
   });
-  addEventListener('resize', () => layoutCards());
+  let phone = mobile.matches, width = innerWidth;
+  addEventListener('resize', () => {
+    // A phone turned sideways refits its pages (a height change alone is the URL bar sliding); crossing between
+    // phone and desktop layout switches to that layout's zoom.
+    if (mobile.matches !== phone || (phone && innerWidth !== width)) setScale(remembered());
+    [phone, width] = [mobile.matches, innerWidth];
+    layoutCards();
+  });
   // #note-slug opens that note: shared links, and [text](#slug) links between notes.
   const openFromHash = () => {
     const note = notes.find(n => slugify(n.title) === decodeURIComponent(location.hash.slice(1)));
@@ -256,20 +275,53 @@ async function openPaper(paper) {
     return pages.findLast(p => p.div.getBoundingClientRect().top < innerHeight / 3) || pages[0];
   }
 
-  function setScale(s) {
-    s = Math.round(Math.min(3, Math.max(0.5, s)) * 20) / 20;
-    const p = currentPage(), before = p.div.getBoundingClientRect();
-    const frac = (BAR - before.top) / before.height;
+  // The point of the page at (x, y) on screen stays there: the top left of the view for the buttons, the fingers for a pinch.
+  function setScale(s, x = 0, y = BAR) {
+    const [min, max] = bounds();
+    s = Math.min(max, Math.max(min, s));
+    const p = pages.findLast(p => p.div.getBoundingClientRect().top <= y) || pages[0], a = p.div.getBoundingClientRect();
+    const fx = (x - a.left) / a.width, fy = (y - a.top) / a.height;
     scale = s;
-    localStorage.zoom = s;
+    if (mobile.matches) localStorage['zoom:phone'] = s / fit();
+    else localStorage.zoom = s;
     pagesEl.style.setProperty('--scale-factor', s);
     $('#zoom-label').textContent = `${Math.round(s * 100)}%`;
-    scrollTo(0, p.div.getBoundingClientRect().top + scrollY + frac * p.div.offsetHeight - BAR);
+    const b = p.div.getBoundingClientRect(), dx = b.left + fx * b.width - x;
+    docEl.scrollLeft += dx; // sideways, #doc scrolls on phones and the window on desktop; the other one can't move
+    scrollBy(dx, b.top + fy * b.height - y);
     layoutCards();
     visible.forEach(paint);
   }
-  $('#zoom-in').onclick = () => setScale(scale + 0.1);
-  $('#zoom-out').onclick = () => setScale(scale - 0.1);
+  // Phones step by half the fitted width, so − lands back on the fit; desktop by 10%.
+  const zoomBy = dir => setScale(mobile.matches ? (fit() * (Math.round((scale / fit()) * 2) + dir)) / 2 : Math.round((scale + dir * 0.1) * 20) / 20);
+  $('#zoom-in').onclick = () => zoomBy(1);
+  $('#zoom-out').onclick = () => zoomBy(-1);
+
+  // A pinch on a phone zooms the pages, not the whole screen, so the header and the note sheet keep their size.
+  // The pages stretch under the fingers and are redrawn sharp when they lift.
+  let pinch = null;
+  const spread = ([a, b]) => Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+  docEl.addEventListener('touchstart', e => {
+    if (e.touches.length !== 2 || !mobile.matches) return;
+    const [a, b] = e.touches, r = pagesEl.getBoundingClientRect();
+    pinch = { x: (a.clientX + b.clientX) / 2, y: (a.clientY + b.clientY) / 2, d: spread(e.touches), k: 1 };
+    pagesEl.style.transformOrigin = `${pinch.x - r.left}px ${pinch.y - r.top}px`;
+  });
+  docEl.addEventListener('touchmove', e => {
+    if (!pinch || e.touches.length !== 2) return;
+    e.preventDefault(); // no browser zoom or scroll under a pinch
+    const [min, max] = bounds();
+    pinch.k = Math.min(max / scale, Math.max(min / scale, spread(e.touches) / pinch.d));
+    pagesEl.style.transform = `scale(${pinch.k})`;
+  }, { passive: false });
+  const endPinch = () => {
+    if (!pinch) return;
+    pagesEl.style.transform = '';
+    setScale(scale * pinch.k, pinch.x, pinch.y);
+    pinch = null;
+  };
+  docEl.addEventListener('touchend', endPinch);
+  docEl.addEventListener('touchcancel', endPinch);
 
   const posKey = `page:${paper.slug}`;
   let ticking = false;
