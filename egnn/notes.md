@@ -98,6 +98,8 @@ Read it mechanically: for every other node $j$, take the **direction** from $j$ 
 
 The restriction is that the only directions the layer can use are the ones already present in the data — the pairwise difference vectors. The network never gets to invent a direction of its own, because it has no way to name one that would survive a rotation. That is the whole mechanism, and it is why no spherical harmonics are needed. Despite the narrowness, the *amount* each node moves is set by $m_{ij}$, which after a few layers carries information from across the graph.
 
+![One layer on four made-up 2D nodes, shown for node i only (in the layer every node updates at once). Each neighbor's message is computed from both nodes' features and their squared distance; the summed messages and i's old feature give its new one (its shade). Then i moves by a weighted sum of steps along xᵢ − xⱼ (teal, the sum in black). The three learned functions are made-up stand-ins. Rotating the input leaves the new feature unchanged and turns i's update with it.](anim/message-passing.webm)
+
 For physical systems there is a variant (eq. 7) that keeps an explicit velocity, $v_i^{l+1} = \phi_v(h_i^l)\,v_i^{\text{init}} + C\sum_{j\neq i}(x_i^l-x_j^l)\phi_x(m_{ij})$ and $x_i^{l+1} = x_i^l + v_i^{l+1}$, which reduces to the equation above when the initial velocity is zero.
 
 ## The proof is two lines of cancellation

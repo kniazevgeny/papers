@@ -241,5 +241,20 @@
     "builds_on": [
       { "slug": "vqvae", "why": "same two stages, tokenizer then sequence model, with the codebook replaced by a Gaussian VAE and a mixture output" }
     ]
+  },
+  {
+    "slug": "protein-sugar-eval",
+    "short": "BCAPIN / DockQC",
+    "title": "Evaluation of De Novo Deep Learning Models on the Protein-Sugar Interactome",
+    "authors": "Canner, Lu, Takeshita, Gray",
+    "year": 2025,
+    "url": "https://www.biorxiv.org/content/10.1101/2025.09.02.673778v1",
+    "license": "© 2025 the authors, CC BY-NC-ND 4.0 · unmodified PDF, non-commercial",
+    "added": "2026-12-11",
+    "summary": "AlphaFold3, Boltz-1, Chai-1, RoseTTAFold All-Atom and DiffDock asked to dock a sugar, on 20 structures the Gray lab curated and a metric it built. All five land in the same band, longer sugars go worse, and no confidence score tells a real interaction from a plausible one.",
+    "builds_on": [
+      { "slug": "capsif2", "why": "the human-proteome section runs PiCAP and CAPSIF2 as its reference annotations, and marks CAPSIF2 wrong on FZD1" },
+      { "slug": "capsif", "why": "same lab's first model; CAPSIF:V is cited as corroborating evidence on FZD1's extracellular site" }
+    ]
   }
 ]
