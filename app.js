@@ -302,7 +302,7 @@ async function openPaper(paper) {
   let pinch = null;
   const spread = ([a, b]) => Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
   docEl.addEventListener('touchstart', e => {
-    if (e.touches.length !== 2 || !mobile.matches) return;
+    if (e.touches.length !== 2 || !mobile.matches || e.target.closest('#gutter')) return; // the sheet is inside #doc
     const [a, b] = e.touches, r = pagesEl.getBoundingClientRect();
     pinch = { x: (a.clientX + b.clientX) / 2, y: (a.clientY + b.clientY) / 2, d: spread(e.touches), k: 1 };
     pagesEl.style.transformOrigin = `${pinch.x - r.left}px ${pinch.y - r.top}px`;
