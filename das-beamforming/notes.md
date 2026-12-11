@@ -61,6 +61,8 @@ $$
 
 If a scatterer is really there, the samples line up in phase and add up. If not, they hold unrelated echoes with random phases and mostly cancel. Every pixel is computed independently, which is why DAS parallelizes trivially.
 
+![One made-up point scatterer under a 16-element array. The transmit is an untilted plane wave, so the way down takes the same time for every element and the spread in arrival times comes from the way back, √((xᵢ − xₛ)² + zₛ²)/c. Each echo is drawn as a single mark; real traces are waveforms, the delayed samples are interpolated, and they add in phase. Every element is used: no f-number limit on the aperture.](anim/hyperbola.webm)
+
 Two details:
 
 - The samples needed fall between recorded ones, so each is **interpolated**: linear interpolation is the paper's default.
