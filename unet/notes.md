@@ -33,6 +33,8 @@ topic: Architecture
 
 Without skips, the decoder has to hallucinate boundaries from a coarse feature map, and the output is blobby. With them, the decoder gets to ask a much easier question: *given this coarse semantic map and these fine local features, where exactly is the edge?*
 
+![A two-level toy U on a made-up 16 × 16 cell (the paper's network has four levels). Each feature map is drawn as a picture of the cell at that resolution; real maps have 64 to 1024 channels. Upsampling the coarse map alone gives a blurry boundary; the skips hand the decoder the encoder's map at the same resolution. In U-Net the decoder concatenates those features and learns how to combine them; here it simply takes the boundary from the skip.](anim/skip-connections.webm)
+
 This pattern — encode, decode, wire the matching levels together — outlived the paper by a decade. It is the backbone of most dense-prediction and image-to-image models, including the denoising networks inside diffusion models, and it is the architecture behind [CAPSIF:V's voxel model](capsif/#shared-residue-abstraction-different-geometric-biases) in 3D.
 
 ## Concatenate, don't add
