@@ -54,6 +54,8 @@ A 224-pixel image is cut into $14 \times 14 = 196$ patches of 16 × 16 pixels.
 
 After pretraining the decoder is thrown away, and the encoder is run on all 196 real patches.
 
+![A made-up abstract image in 64 patches, not 196. A random 75% are hidden, and the encoder gets only the visible 16, with no mask tokens. The decoder puts the encoded tokens back in place, adds the shared mask token at each hidden position, and predicts pixels there. The prediction drawn here is just a smoothing of the visible colors, not a model's output, and the position embeddings are not shown.](anim/masking.webm)
+
 BERT and BEiT feed mask tokens to the encoder. Moving them to the decoder pays twice (Tables 1c and 2, page 5):
 
 - **Speed.** A quarter of the tokens means a quarter of the MLP work and a sixteenth of the attention pairs. The whole ViT-L run is 2.8 times faster (15.4 h against 42.4 h), and uses much less memory.
