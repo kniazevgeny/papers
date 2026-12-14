@@ -40,6 +40,8 @@ $$
 
 The first term is a static pull that pre-stresses the membrane. The middle term is the useful one: linear in the signal and scaled up by the bias. When $v \ll V_{\text{bias}}$, the last term is small.
 
+![The textbook lumped model, not a simulation of this device: the membrane is a spring holding one plate of a parallel-plate capacitor. Voltages are in units of the collapse voltage, since the paper gives no bias value, and the pull is drawn as V², the force at a fixed gap. The same AC, 0.3, is applied alone and then on a 0.6 bias. Alone it pulls at twice the drive frequency, and its swing in V² is 8 times smaller than on the bias, where the middle term 2·V_bias·v dominates. The drawing is not to scale (the real membrane is 25 times thicker than the gap) and its deflection is doubled. The membrane simply follows the force; a real one has its own dynamics, heavily damped by the tissue in front of it. In this model the force wins once the membrane is pulled a third of the way across the gap, which happens at the collapse voltage. It is drawn releasing once the voltage falls well below that.](anim/cmut-drum.webm)
+
 **Receive.** An incoming echo moves the membrane, which changes the capacitance $C$. With the bias holding a charge on the plates, that change drives a current $i \approx V_{\text{bias}}\, dC/dt$ into the amplifier.
 
 **Why the gap is so small.** Force grows as $1/g^2$, and a sub-micron gap gives strong coupling at tens of volts. The limit is **collapse**: past a certain voltage the electrostatic pull beats the membrane's spring and it snaps down to the bottom. The paper cites a collapse-voltage model (ref. 25) for picking the dimensions but gives no bias value.
@@ -105,6 +107,8 @@ topic: Transmit
 
 To focus a beam at a point, the array fires the far elements first and the near ones later, so that all wavefronts arrive together. To steer, it tilts that delay pattern. Fire everything at once and you get a plane wave; delay from a point behind the array and you get a diverging wave.
 
+![A drawing in arbitrary units: 16 elements of one row. Each element fires once, at the delay shown by its bar, and sends out a circular wavelet (grey). The blue front is where the wavelets add up. Focus: the outer elements fire first, so every path reaches the green point at the same time. Steer: the same rule for a point off to the side. Diverge: the middle fires first, as if the wave came from a virtual source behind the array, the transmit transcranial ULM uses. On the chip the delays come in 6.25 ns steps and are set along the 64-element direction too, which is the "virtual acoustic lens".](anim/software-lens.webm)
+
 What the chip offers:
 
 - **Per-element delays** in steps of 6.25 ns, one cycle of the 160 MHz system clock. At 1,540 m/s that is about 10 µm of path, a sixteenth of the shortest wavelength used (154 µm at 10 MHz).
@@ -145,6 +149,8 @@ Follow one echo through the chip:
 2. **Combine:** up to eight TIAs in a group are averaged in analog, or one is selected.
 3. **TGC**, time-gain compensation: gain that rises with time after the pulse, since late echoes come from deep and have been attenuated more. Here a 20 dB range in 0.2 dB steps.
 4. **ADC**, the analog-to-digital converter: one 10-bit converter sampling at up to 40 MHz per group of eight, 1,120 in all.
+
+![A diagram of one receive group, not a circuit. Each of the eight elements has its own amplifier (TIA), and the group shares one 10-bit ADC: the chip either averages up to eight TIA outputs in analog or passes one of them (page 4). With 1,120 groups, 8,960 elements become 1,120 digitized channels at up to 40 MHz, 448 Gbps in all (page 5). The 8,960 amplifiers are the per-element TIAs; the abstract's "more than 11,000" counts other amplifiers too. The paper gives no data rate for the USB link.](anim/channel-funnel.webm)
 
 The abstract's "more than 11,000 amplifiers" and "more than 1,100 ADCs" describe this: **every element has an amplifier, but only one in eight has a converter at a time.** The probe cannot record all 8,960 channels independently in one shot. Each group of eight is either summed, which is a fixed partial beamform (useful for averaging noise or merging rows in elevation), or multiplexed, one element per transmit.
 

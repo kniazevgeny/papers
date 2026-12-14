@@ -7,18 +7,64 @@ quote: Delay-and-sum (DAS) is the most widespread digital beamformer in high-fra
 tag: Context
 topic: Background
 
-An ultrasound probe does not record an image. A linear probe is a row of small transducers, the **elements** (typically 128, each a fraction of a millimetre wide), that send a short pulse at a few MHz and then listen. Each element records a voltage over time, its **RF trace**: echoes from everything in front of it mixed together, the deeper ones arriving later, over a few tens of microseconds. ([Butterfly](butterfly-iq/#why-piezo-probes-come-in-three-kinds-and-128-channels) covers the hardware.) **Beamforming** turns those per-element traces into pixels. Delay-and-sum is the plainest way to do it: for each pixel, work out when that pixel's echo reached each element, read each trace at that time, and add.
-
-The whole chain, from pulse to picture: **transmit** a wave → **record** one RF trace per element → usually demodulate to [I/Q](#i-q-data-and-the-phase-rotator) → **beamform** (this paper) → take the **envelope** of each pixel → **log-compress** it into the grey levels of a B-mode image (page 3). Every step but beamforming works on one trace or one pixel at a time. Beamforming is the one that turns time into space.
-
-This paper is a viewpoint, not a new method. It writes DAS down carefully, gives working Matlab code (the appendix) and argues that two settings are often chosen badly: the **receive f-number** and the **speed of sound**. Its complaint is about fairness. Fancier beamformers are usually benchmarked against DAS, and a badly tuned DAS makes them look better than they are.
+A viewpoint, not a new method. The paper writes delay-and-sum (DAS) down carefully, gives working Matlab code (the appendix) and argues that two settings are often chosen badly: the **receive f-number** and the **speed of sound**. Its complaint is about fairness: new beamformers are benchmarked against DAS, and [a badly tuned DAS flatters them](#a-weak-baseline-flatters-every-new-beamformer). New to ultrasound? Start with [what a probe records](#from-element-echoes-to-a-b-mode-image).
 
 Where it sits in the library:
 
 - [Transcranial ULM](ulm-transcranial/#use-the-bubble-as-a-guide-star-for-beamforming) beamforms with DAS from diverging waves and then corrects the delays the skull distorts. This paper is the uncorrected baseline.
 - The [Butterfly probe](butterfly-iq/#from-448-gbps-to-a-usb-cable) runs "multistage delay-and-sum" split between its chip, FPGA and phone.
 
-"Ultrafast" in the paper means images built from a few wide, unfocused transmits rather than hundreds of focused lines. The authors call the term a misnomer and use it anyway.
+## From element echoes to a B-mode image
+page: 1
+quote: Similar to a medical ultrasound transducer, an antenna array is defined as a group of connected individual antennas (or elements)
+tag: Context
+topic: Background
+
+A probe records no image. A linear probe is a row of small transducers, the **elements** (often 128), that send a pulse at a few MHz and then listen. Each records an **RF trace** over a few tens of microseconds: echoes from everything in front of it, deeper ones later. [Butterfly](butterfly-iq/#why-piezo-probes-come-in-three-kinds-and-128-channels) covers the hardware.
+
+The chain: **transmit** → **record** a trace per element → often demodulate to [I/Q](#i-q-data-and-the-phase-rotator) → **beamform** → **envelope** → **log-compress** into grey levels. Only beamforming mixes elements, turning time into space: DAS reads each trace at the pixel's echo time and adds.
+
+The paper calls nearly any probe a **phased array**, since its delays are set electronically. Clinicians keep that word for small cardiac probes.
+
+## Ultrafast: one wide transmit instead of one line at a time
+page: 1
+quote: we opted for diverging [12] and plane waves to be in line with the most recent literature
+tag: Core idea
+topic: Ultrafast imaging
+
+A conventional scanner builds a frame **line by line**: one focused beam per image line, each waiting for echoes from the deepest point. **Ultrafast** imaging fires one wide **plane** or **diverging** wave that lights the whole field, and DAS forms every pixel from that single recording: a camera flash instead of a scanning laser.
+
+![Schematic, not simulated: four made-up points, a 128-line scan drawn with 32 elements. Both sides take the same time per transmit, the echoes' round trip from the bottom of the field. Focused, each transmit images one line; a plane wave gives a whole frame. Its points are drawn blurred to stand for the missing transmit focus (the compounding clip simulates real single-wave images). Left out: scanners that fire several focused lines at once, and the extra transmits both sides spend on compounding or multiple foci.](anim/focused-vs-plane.webm)
+
+At 4 cm deep a round trip takes 52 µs, so at most about 19,000 transmits a second: about 150 frames/s with 128 focused lines, 19,000 with single plane waves.
+
+The price is focus. One unfocused wave gives a blurrier, lower-contrast image, so systems [compound](#coherent-compounding-several-transmits-one-image) several and spend frame rate back. The paper calls "ultrafast" a misnomer and keeps it.
+
+## A weak baseline flatters every new beamformer
+page: 2
+quote: DAS is most often chosen as the substandard reference method
+tag: Core idea
+topic: Evaluation
+
+A **beamformer** is any map from element traces to pixels. DAS is the fixed, linear one, [a sparse matrix](#das-is-one-sparse-matrix). **Adaptive** beamformers compute weights from the data at each pixel ([page 9](#apodization-the-weights-the-paper-leaves-at-one)); **learned** ones train a network. Each is reported as beating DAS.
+
+The paper's point is the familiar ML one: an untuned baseline inflates every gain. DAS has hyperparameters, chiefly the receive [f-number](#how-much-of-the-hyperbola-to-use) and the [speed of sound](#picking-the-speed-of-sound-from-the-data), and a careless f-number visibly costs contrast ([page 8](#the-physical-rules-match-the-brute-force-optimum)).
+
+What the paper doesn't do is re-run a published comparison against a tuned DAS. How much of the literature's gains would vanish is argued, not measured.
+
+## Scope: a flat array, one image plane, one speed of sound
+page: 2
+quote: To make things simpler, we focus on rectilinear arrays
+tag: Caveat
+topic: Assumptions
+
+The equations cover less than "DAS" suggests:
+
+- **Elements on a straight line.** Linear and phased (cardiac) probes qualify. Convex ones are left out, the paper says because unfocused waves are still rare on them. DAS itself works for any element positions; Eqs. 1 and 3–6 assume this line.
+- **One image plane.** One row of elements, 2D images. 3D matrix probes need the same sum with a second lateral coordinate.
+- **One uniform speed of sound**, plus the straight-ray, single-scattering model behind [the hyperbola](#each-scatterer-draws-a-hyperbola).
+
+The last is the weak one. Page 1 grants that speed varies and says 1,540 m/s "can occasionally be suboptimal". Fat bends and slows the wave, and [the skull](ulm-transcranial/#use-the-bubble-as-a-guide-star-for-beamforming) needs per-element corrections.
 
 ## Travel time out and back
 page: 3

@@ -26,6 +26,8 @@ A contrastive method makes two kinds of choices.
 
 SimCLR changed the recipe and scaled up the batch in one paper. The claim here is that the two don't interact: the [MLP head](simclr/#why-throw-away-the-projection-head) and the [stronger augmentation](simclr/#crop-color-is-the-crucial-pair) are about the recipe, and work the same on top of a queue.
 
+![A diagram, not a simulation. MoCo's pipeline with SimCLR's two recipe changes dropped in: Gaussian blur joins the augmentations and an MLP head replaces the linear one. The mechanism stays as it was. The key branch, a momentum copy of the encoder and head that fills the queue, is drawn only as the queue.](anim/recipe.webm)
+
 That leaves the batch. SimCLR needs it large only because the batch *is* its supply of negatives. MoCo already has 65,536 of them at batch 256, so that third change has nothing to add.
 
 ## The head only pays off after retuning the temperature

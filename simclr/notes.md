@@ -29,6 +29,8 @@ topic: Objective
 
 Treat every image as its own class. Two random augmentations of the same image should map to nearby embeddings; augmentations of *different* images should map far apart.
 
+![A toy, shared by the clips in this series: six made-up images, a linear map into 2D as the encoder, and Gaussian noise in place of augmentation (the photo, crop and color views are only schematic). Every embedding is a direction, a point on the circle, and an image's two views share its hue. The dots move by real gradient steps on NT-Xent at τ = 0.2, with the rest of the batch as the only negatives. The toy cannot undo noise in its own input, so siblings end up neighbors rather than one point, while the six images spread evenly round the circle.](anim/two-views.webm)
+
 The interesting consequence: **the augmentations define what the representation ignores.** If two crops of a dog must match, the network learns to discard position and scale; if a color-jittered copy must match, it learns to discard color. You never tell the model what a dog is — you tell it which differences don't matter. [Which augmentations matter most](#crop-color-is-the-crucial-pair) turns out to be the paper's biggest finding.
 
 ## Negatives come for free from the batch
@@ -59,6 +61,8 @@ Two knobs matter:
 
 - **Normalization** puts all embeddings on the unit sphere, so the model can't cheat by inflating norms.
 - **Temperature $\tau$** sharpens the softmax. Small $\tau$ makes the loss focus on the *hardest* negatives (the ones with high similarity), because their softmax weight dominates the gradient. Table 5 on page 7 shows $\tau = 0.1$ beating $0.5$ by almost 4 points.
+
+![Made-up positions: an anchor view, its sibling, and the six views of three other images (N = 4, so 2(N − 1) = 6 negatives). Line width is each negative's softmax weight as a share of all six, which sets how hard the gradient pushes the anchor away from it. The closest negative takes 47% of the push at τ = 0.5 and 93% at τ = 0.1. The numbers belong to these positions, not to a trained model.](anim/temperature.webm)
 
 ## A sneaky shortcut through BatchNorm
 page: 3
