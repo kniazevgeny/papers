@@ -7,7 +7,9 @@ quote: Delay-and-sum (DAS) is the most widespread digital beamformer in high-fra
 tag: Context
 topic: Background
 
-An ultrasound probe does not record an image. Each element records a voltage over time, the echoes from everything in front of it mixed together. **Beamforming** turns those per-element traces into pixels. Delay-and-sum is the plainest way to do it: for each pixel, work out when that pixel's echo reached each element, read each trace at that time, and add.
+An ultrasound probe does not record an image. A linear probe is a row of small transducers, the **elements** (typically 128, each a fraction of a millimetre wide), that send a short pulse at a few MHz and then listen. Each element records a voltage over time, its **RF trace**: echoes from everything in front of it mixed together, the deeper ones arriving later, over a few tens of microseconds. ([Butterfly](butterfly-iq/#why-piezo-probes-come-in-three-kinds-and-128-channels) covers the hardware.) **Beamforming** turns those per-element traces into pixels. Delay-and-sum is the plainest way to do it: for each pixel, work out when that pixel's echo reached each element, read each trace at that time, and add.
+
+The whole chain, from pulse to picture: **transmit** a wave → **record** one RF trace per element → usually demodulate to [I/Q](#i-q-data-and-the-phase-rotator) → **beamform** (this paper) → take the **envelope** of each pixel → **log-compress** it into the grey levels of a B-mode image (page 3). Every step but beamforming works on one trace or one pixel at a time. Beamforming is the one that turns time into space.
 
 This paper is a viewpoint, not a new method. It writes DAS down carefully, gives working Matlab code (the appendix) and argues that two settings are often chosen badly: the **receive f-number** and the **speed of sound**. Its complaint is about fairness. Fancier beamformers are usually benchmarked against DAS, and a badly tuned DAS makes them look better than they are.
 
@@ -26,9 +28,11 @@ topic: Delays
 
 Everything in DAS comes from one number per pixel and element: how long the echo took. Put the array along $z = 0$, element $i$ at $x_i$, a scatterer at $\mathbf{X}_s = (x_s, z_s)$, and assume one speed of sound $c$:
 
-$$
+$
 \tau_i(\mathbf{X}_s) = \frac{d_{\text{TX}}(\mathbf{X}_s) + d_{\text{RX}}(\mathbf{X}_s, x_i)}{c} - t_0
-$$
+$
+
+![One element and one made-up point scatterer, in arbitrary units with c = 1 and t₀ = 0. The transmit is an untilted plane wave, so "out" is just the depth zₛ (Eq. 6 with θ = 0) and "back" is Eq. 3's straight line to the element. Only the part of the echo still heading up toward the array is drawn. The recorded pulse is schematic: a real trace holds overlapping echoes from every scatterer in the medium.](anim/travel-time.webm)
 
 **Receive** is the same for every transmit: a straight line from scatterer back to element.
 
@@ -100,13 +104,15 @@ $$
 D(\vartheta) = \cos\vartheta \, \operatorname{sinc}\!\left(\frac{\pi W}{\lambda} \sin\vartheta\right)
 $$
 
-The far ends of a hyperbola come from elements looking at the pixel from a steep angle. They contribute mostly noise. So DAS uses only elements within an angle $\alpha$ of the pixel, expressed as the **receive f-number**, depth over aperture width:
+The far ends of a hyperbola come from elements looking at the pixel from a steep angle. They contribute mostly noise. So DAS restricts the **aperture**, the set of elements whose traces go into a pixel's sum, to elements within an angle $\alpha$ of the pixel. That is expressed as the **receive f-number**, depth over aperture width:
 
 $$
 f_\# = \frac{z}{\text{aperture}} = \frac{1}{2 \tan\alpha}, \qquad \text{use element } i \text{ only if } |x_s - x_i| \le \frac{z_s}{2 f_\#}
 $$
 
 The aperture grows with depth, keeping the viewing angle constant. $f_\# = 0$ means all elements, always.
+
+![A pixel moving down under a 32-element array, not to scale. Lit elements are the ones Eq. 15 keeps at f# = 1.2, the paper's value for W/λ = 1. The inset is Eq. 11's directivity for W/λ = 1, with the ±α cone where it stays above −3 dB (0.71). An element is kept exactly when the pixel lies inside that element's cone, which is how Eq. 12 turns α into an f-number. At f# = 0 every element is summed. Red marks those that see the pixel from beyond α: the paper's point is that their echoes are weaker, so they add more noise than signal. Signal and noise are not simulated here.](anim/aperture.webm)
 
 The paper's rule: choose $\alpha$ where directivity falls to −3 dB, $D(\alpha) = 0.71$, using the shortest significant wavelength $\lambda = c/(f_c + B/2)$. For $W/\lambda = 1$ this gives $f_\# \approx 1.2$, and for their 5 MHz probe ($W/\lambda \approx 1.17$) $f_\# \approx 1.4$.
 
@@ -137,6 +143,8 @@ The f-number is the simplest apodization: weight 1 inside the aperture, 0 outsid
 - A **rectangular** aperture gives the narrowest main beam but high **sidelobes**, response to things beside the pixel. In a picture, that shows up as haze filling dark regions like vessels and cysts.
 - A **tapered** window (Hann, Tukey) down-weights the edge elements. Sidelobes drop and contrast improves, at the cost of a slightly wider beam, which is lower lateral resolution.
 
+![Simulated: one point 20 mm deep under a 64-element 5 MHz linear array, one untilted plane wave, every element used. The weights morph from rectangular to Hann (a Tukey window, taper 0 to 1). The curve is the beamformed amplitude along a horizontal line through the point, in dB, with the rectangular profile kept in grey. The numbers are for this simulated broadband pulse, with main-lobe width measured at −6 dB. A continuous wave would give the textbook −13 dB first sidelobe for a rectangular aperture. The tapered windows are this note's addition, not something the paper tests.](anim/apodization.webm)
+
 This is the usual window trade from spectral analysis: the aperture is to the beam pattern what a time window is to a spectrum. Apodization can be applied on transmit too, which is what the [Butterfly paper](butterfly-iq/#transmit-delays-at-6-25-ns-and-a-lens-in-software) means by "apodized" waveforms.
 
 The sentence quoted here is about the next step: **adaptive** beamformers, such as minimum variance or coherence-factor weighting, compute the weights from the data at each pixel. The paper's view of them is skeptical in three ways: they cost more, they can distort the phase Doppler relies on, and their gains are measured on phantoms with metrics that may not matter clinically. Its practical point stands either way: a comparison against DAS means little unless DAS had a sensible f-number and speed of sound.
@@ -157,6 +165,8 @@ $$
 
 over $M$ pixels: brightness after beamforming divided by the variance of the unwrapped phase along that pixel's hyperbola. Yoon et al., whom the paper credits, minimized the phase variance alone. Weighting by intensity lets bright speckle dominate the vote. The Matlab function `ezsos` in the appendix runs a 1D search between 1,200 and 1,700 m/s.
 
+![Simulated: one point scatterer 20 mm deep under a 64-element 5 MHz linear array, true c = 1,540 m/s, one untilted plane wave, f# = 1.2. Left: RF echoes of 12 of the elements, each read around the delay DAS computes with the assumed c. The dots mark the echo peaks, which line up only at the right c. Right: the beamformed point at 40 dB dynamic range, in a 4 × 4 mm window that follows it, since a wrong c also moves it in depth. Bottom: Eq. 16 over a grid of pixels around the point, in dB below its peak (floored at −30), with a little noise added so the phase variance never reaches zero. One clean point is the easy case. The paper applies the metric to a speckle phantom and to carotids.](anim/speed-of-sound.webm)
+
 What it is: **one constant per scan**, an average, not a map. A few hundred pixels and a single transmit suffice. It cannot model a medium where speed varies from place to place, and the paper says so on page 1. The skull is the extreme case, and [ULM handles it differently](ulm-transcranial/#use-the-bubble-as-a-guide-star-for-beamforming): a separate delay correction for each element, estimated from isolated bubbles, per region.
 
 ## DAS is one sparse matrix
@@ -172,6 +182,8 @@ $$
 $$
 
 Row $k$ of $\mathbf{F}_{\text{DAS}}$ belongs to pixel $k$. It holds the interpolation weights for the samples on that pixel's hyperbola, times the phase rotators, and zeros outside the f-number aperture. Each row touches at most $q$ samples per element, $q = 2$ for linear interpolation, so with 1,000 samples per element, over 99.8% of the matrix is zero.
+
+![A toy F: 6 elements with 10 samples each, 8 pixels, f# = 1, c = 1 and an untilted plane wave. Row k holds pixel k's two linear-interpolation weights (shade) for each element in its aperture, at the sample where that pixel's echo would arrive. Shallow pixels use fewer elements. This F is real, as for RF data; for I/Q it is complex because each weight also carries its phase rotator. The 99.8% is the paper's bound for 1,000 samples per element and linear interpolation (Eq. 19).](anim/sparse-matrix.webm)
 
 Consequences:
 
@@ -193,6 +205,8 @@ IQ_{\text{comp}}(\mathbf{X}_s) = \sum_{k=1}^{N_{\text{tx}}} IQ_{\text{bf}}^{(k)}
 $$
 
 At each pixel, the echoes from all angles arrive in phase and add. Elsewhere they disagree and cancel. The effect is a transmit focus at every pixel, synthesized after the fact. Summing envelopes instead (*incoherent* compounding) only averages speckle; [Butterfly](butterfly-iq/#from-448-gbps-to-a-usb-cable) offers both.
+
+![Simulated: three made-up point scatterers under a 64-element 5 MHz linear array, and 5 plane waves tilted from −10° to +10°, the paper's carotid protocol. Each transmit is beamformed with its own d_TX (Eq. 6) at f# = 1.2. The sum adds the complex I/Q images before the envelope is taken. Every panel is shown at 40 dB, normalized to its own peak. Isolated points show the sidelobes cancelling. The contrast gain the paper measures (Fig. 8) is in a speckle phantom with cysts, which is not simulated here.](anim/compounding.webm)
 
 The cost is time: frame rate is the pulse repetition rate divided by $N_{\text{tx}}$. Fig. 8 shows what that buys: going from one plane wave to the full PICMUS set of 75, from −16° to +16°, raises CNR from about 7 dB to about 12 dB (read off the plots), while lateral resolution improves only from about 0.6 to 0.5 mm. Seventy-five times the transmits buys mostly contrast.
 
