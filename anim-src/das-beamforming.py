@@ -1,6 +1,6 @@
 # Clips for the DAS beamforming notes. Re-render with: python anim-src/render.py das-beamforming
-# Hyperbola, TravelTime and Aperture are drawings in arbitrary units with c = 1. SpeedOfSound, Compounding
-# and Apodization run a small simulation (below): made-up point scatterers under a 64-element, 5 MHz
+# Hyperbola, TravelTime and Aperture are drawings in arbitrary units with c = 1, and FocusedVsPlane is a schematic.
+# SpeedOfSound, Compounding and Apodization run a small simulation (below): made-up point scatterers under a 64-element, 5 MHz
 # linear array, I/Q echoes computed directly, then beamformed with the paper's Eqs. 2, 3, 6, 10 and 15.
 import numpy as np
 from scipy.signal.windows import tukey
@@ -435,3 +435,84 @@ class Apodization(Scene):
         self.wait(1.6)
         self.play(r.animate.set_value(0), FadeOut(hann), FadeIn(rect), run_time=1.4)
         self.wait(0.6)
+
+
+# The ultrafast note's arithmetic: 4 cm deep, each transmit waits for the echo's round trip.
+LINES, DEPTH = 128, 0.04
+ROUND_TRIP = 2 * DEPTH / C_TRUE
+assert round(ROUND_TRIP * 1e6) == 52 and round(1 / ROUND_TRIP, -3) == 19000, ROUND_TRIP
+assert round(1 / (LINES * ROUND_TRIP), -1) == 150, 1 / (LINES * ROUND_TRIP)
+
+
+class FocusedVsPlane(Scene):
+    def construct(self):
+        w, h, top = 4.8, 4.4, 2.35  # each panel: the medium, with the array along its top edge
+        lc, rc = -3.0, 3.0
+        scats = [(-1.4, 1.1), (0.9, 1.6), (-0.3, 2.7), (1.5, 3.5)]  # x from the panel's center, depth below the array
+        line_x = lambda k: lc - w / 2 + (k - 0.5) * w / LINES  # the center of focused line k, 1-based
+        n = ValueTracker(1)  # the transmit being fired: focused line n, plane-wave frame n
+        d = ValueTracker(0)  # how deep the current pulse is
+        done = lambda: int(n.get_value()) - (d.get_value() < h)  # transmits whose echoes are all in
+
+        def array(c):
+            return VGroup(*[Rectangle(width=0.1, height=0.12, stroke_width=0).set_fill(INK, 1).move_to([x, top + 0.08, 0])
+                            for x in c + 0.15 * (np.arange(32) - 15.5)])
+
+        def tissue(c):  # the scatterers, before anything is imaged
+            return VGroup(*[Circle(0.1, color=MUTED, stroke_width=2).move_to([c + x, top - z, 0]) for x, z in scats])
+
+        def left_image():  # the lines imaged so far: a black B-mode strip with crisp white points
+            edge = lc - w / 2 + done() * w / LINES
+            if done() < 1:
+                return VMobject()
+            g = VGroup(Rectangle(width=edge - (lc - w / 2), height=h, stroke_width=0).set_fill("#000000", 1)
+                       .move_to([(lc - w / 2 + edge) / 2, top - h / 2, 0]))
+            return g.add(*[Dot([lc + x, top - z, 0], radius=0.09, color=WHITE) for x, z in scats if lc + x < edge])
+
+        def beam():  # focused line n: narrow at mid-depth, with its pulse at depth d
+            x, z = line_x(n.get_value()), d.get_value()
+            half = lambda y: 0.06 + 0.6 * abs(y - h / 2) / (h / 2)
+            clip = lambda v: np.clip(v, lc - w / 2, lc + w / 2)
+            ys = np.linspace(0, h, 21)
+            outline = [[clip(x - half(y)), top - y, 0] for y in ys] + [[clip(x + half(y)), top - y, 0] for y in ys[::-1]]
+            g = VGroup(Polygon(*outline, stroke_width=0).set_fill(TEAL, 0.35))
+            if 0 < z < h:
+                g.add(Line([clip(x - half(z)), top - z, 0], [clip(x + half(z)), top - z, 0], color=TEAL, stroke_width=7))
+            return g
+
+        def plane():
+            z = d.get_value()
+            return Line([rc - w / 2, top - z, 0], [rc + w / 2, top - z, 0], color=INDIGO, stroke_width=7) if 0 < z < h else VMobject()
+
+        # One plane wave has no transmit focus, so its image of the same points is blurred.
+        blur = VGroup(Rectangle(width=w, height=h, stroke_width=0).set_fill("#000000", 1).move_to([rc, top - h / 2, 0]),
+                      *[Dot([rc + x, top - z, 0], radius=0.3, color=WHITE, fill_opacity=0.22) for x, z in scats],
+                      *[Dot([rc + x, top - z, 0], radius=0.15, color=WHITE, fill_opacity=0.6) for x, z in scats])
+        left = always_redraw(left_image)
+        self.add(*[Rectangle(width=w, height=h, color=LINE, stroke_width=2).move_to([c, top - h / 2, 0]) for c in (lc, rc)],
+                 tissue(lc), tissue(rc), left, array(lc), array(rc),
+                 text("focused, line by line", 30, MUTED).move_to([lc, 3.35, 0]), text("one plane wave", 30, MUTED).move_to([rc, 3.35, 0]),
+                 always_redraw(beam), always_redraw(plane),
+                 always_redraw(lambda: text(f"lines: {done()} of {LINES}", 30).move_to([lc, -2.55, 0])),
+                 always_redraw(lambda: text(f"frames: {done()}", 30).move_to([rc, -2.55, 0])))
+        say = captioner(self, "each transmit waits for its echoes")
+        self.wait(0.5)
+
+        # The first two transmits, at the same pace on both sides.
+        for k in (1, 2):
+            n.set_value(k)
+            d.set_value(0)
+            self.play(d.animate.set_value(h), rate_func=linear, run_time=0.8)
+            self.play(*([FadeIn(blur), say("one wave, and DAS forms every pixel")] if k == 1 else [Indicate(blur[1:], color=WHITE, scale_factor=1.1)]), run_time=0.35)
+        # The other 126 focused lines, fast: only the beam is drawn, since the pulses would blur together.
+        self.play(say(f"fast-forward to {LINES} transmits"), run_time=0.3)
+        self.play(n.animate.set_value(LINES + 0.999), rate_func=linear, run_time=2.6)
+        n.set_value(LINES)
+        self.play(say(f"{LINES} transmits: 1 frame vs {LINES} frames"), run_time=0.4)
+        self.wait(1.2)
+        # Back to the first frame: fade a still copy of the finished scan while the trackers reset.
+        scan = left_image()
+        self.add(scan)
+        n.set_value(1)
+        d.set_value(0)
+        self.play(FadeOut(scan), FadeOut(blur), say("each transmit waits for its echoes"), run_time=0.5)
