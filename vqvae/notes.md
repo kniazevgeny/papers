@@ -340,7 +340,7 @@ topic: Limits
 
 The paper never reports how many of the $K$ codewords are actually used. Codewords that no encoder output is nearest to get no updates and stay dead.
 
-This became the standard problem with VQ: as GIVT puts it, a large vocabulary "can lead to low vocabulary utilization", and later work added codebook resets, entropy penalties and lower-dimensional lookups to fight it ([GIVT's account](givt/#the-vq-recipe-and-what-it-costs)).
+This became the standard problem with VQ: as GIVT puts it, a large vocabulary "can lead to low vocabulary utilization", and later work added codebook resets, entropy penalties and lower-dimensional lookups to fight it ([GIVT's account](givt/#three-costs-of-quantization)).
 
 ## Codes are chosen for reconstruction, not for modelling
 page: 5
