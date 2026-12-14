@@ -14,7 +14,7 @@ The appeal of integer tokens is that images become text-like. A multimodal model
 The costs, as page 2 lists them:
 
 - **Quantization isn't differentiable**, so it needs workarounds like [straight-through](vqvae/#copy-the-gradient-across-the-argmin).
-- **Vocabulary size is a bind.** A small codebook is easy to model but throws away detail, which hurts generation fine detail and dense prediction. A large one suffers from **low utilization**: many codewords go unused, the problem the [VQ-VAE paper never measured](vqvae/#what-the-paper-does-not-address). Fixing it takes entropy losses, codebook splitting, resets.
+- **Vocabulary size is a bind.** A small codebook is easy to model but throws away detail, which hurts generation fine detail and dense prediction. A large one suffers from **low utilization**: many codewords go unused, the problem the [VQ-VAE paper never measured](vqvae/#dead-codewords-were-never-counted). Fixing it takes entropy losses, codebook splitting, resets.
 - **Large embedding tables**, one row per codeword, at both input and output.
 
 The question the paper asks: if all of this exists only so that a transformer can use its usual softmax, can the transformer be changed instead?
@@ -38,7 +38,7 @@ Everything between is unchanged: causal attention mask, **teacher forcing** (dur
 
 Where the soft tokens come from: a [β-VAE](#a-gaussian-vae-replaces-the-quantizer) whose encoder outputs a $16 \times 16$ grid of 16-dimensional vectors for a 256 px image. That grid, flattened in raster order, is the sequence. No component quantizes anything (Fig. 3).
 
-In the terms of the [VQ-VAE note on tokenizers](vqvae/#tokens-index-a-learned-table): the tokenizer is still an encoder network, but its output is the token directly, with no nearest-neighbour step and no vocabulary. It is the same kind of token the [Universal Brain Model](universal-brain/#a-token-is-one-sensor-for-half-a-second) feeds its encoder, and here a model also *generates* such tokens.
+In the terms of the [VQ-VAE note on tokenizers](vqvae/#two-meanings-of-token): the tokenizer is still an encoder network, but its output is the token directly, with no nearest-neighbour step and no vocabulary. It is the same kind of token the [Universal Brain Model](universal-brain/#a-token-is-one-sensor-for-half-a-second) feeds its encoder, and here a model also *generates* such tokens.
 
 ## A Gaussian VAE replaces the quantizer
 page: 5
