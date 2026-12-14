@@ -1,6 +1,6 @@
 // node tools/check.mjs                   check every paper in papers.json
 // node tools/check.mjs <slug>            check tags, quotes (found on their page), links and image/clip files in a paper's notes;
-//                                        warn (⚠, not a problem) about notes over 140 words
+//                                        warn (⚠, not a problem) about notes over 140 words, captions included
 // node tools/check.mjs <slug> --dump 3   print page 3 text (to pick quotes from)
 import fs from 'node:fs';
 import * as pdfjs from '../vendor/pdfjs/pdf.min.mjs';
@@ -57,8 +57,10 @@ async function check(slug) {
       const ok = slugs.includes(p) && (!hash || (p === slug ? notes : notesOf(p)).some(t => slugify(t.title) === hash));
       if (!ok) problems.push(`broken link ${p}/${hash ? `#${hash}` : ''}`);
     }
+    // marked v15 leaves a " in alt text unescaped, so the caption ends there.
+    for (const [, cap] of n.body.matchAll(/!\[([^\]]*)\]\(/g)) if (cap.includes('"')) problems.push(`caption has a " and would be cut off there; use ’ or “ ”`);
     // A warning, not a problem: a long card doesn't fit a phone screen; split it into notes with their own quotes.
-    const words = noteWords(n.body), long = words > 140 ? [`${words} words; split it (aim for ~120)`] : [];
+    const words = noteWords(n.body), long = words > 140 ? [`${words} words with captions; split it or shorten captions (aim for ~120)`] : [];
     bad += problems.length;
     warned += long.length;
     console.log(`${problems.length ? '✗' : long.length ? '⚠' : '✓'} p${n.page} ${n.title}${[...problems, ...long].map(x => ` — ${x}`).join('')}`);

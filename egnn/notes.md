@@ -126,7 +126,7 @@ $$
 
 Read it mechanically: for every other node $j$, take the **direction** from $j$ to $i$, scale it by a single scalar $\phi_x(m_{ij})$ that a small MLP reads off the (invariant) message, and add up. Positive weight pushes $i$ away from $j$, negative pulls it closer.
 
-![One layer on four made-up 2D nodes, shown for node i only (in the layer every node updates at once). Each neighbor's message is computed from both nodes' features and their squared distance; the summed messages and i's old feature give its new one (its shade). Then i moves by a weighted sum of steps along xᵢ − xⱼ (teal, the sum in black). The three learned functions are made-up stand-ins. Rotating the input leaves the new feature unchanged and turns i's update with it.](anim/message-passing.webm)
+![One layer on four made-up 2D nodes, node i only; the learned functions are stand-ins.](anim/message-passing.webm)
 
 ## The layer can only use directions already in the data
 page: 3

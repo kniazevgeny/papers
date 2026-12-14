@@ -9,6 +9,16 @@ STEPS = 240
 
 
 class StopGradient(Scene):
+    """The clip in full. The note's caption keeps only what a reader needs not to be misled; the rest is recorded here.
+
+    Illustrative only. The toy from the SimCLR and BYOL clips: six made-up images, a linear map into 2D as the
+    encoder, noise for augmentation, the same start on both sides and real gradient steps. Both sides have the
+    predictor and the symmetrized loss, and differ only in whether the gradient also flows into the target view.
+    Without stop-gradient every image reaches one point and the standard deviation of the normalized outputs drops
+    to 0. With it the points stay spread, at 0.71, which is 1/√d for d = 2. Over ten random seeds the left side
+    collapses in 7. The right side never does, though in 5 it ends bunched to one side (std 0.23 to 0.35). The toy
+    shows the effect, not the reason, and does not test the EM-like hypothesis.
+    """
     def construct(self):
         runs = {L[0]: train("nostop", STEPS), R[0]: train("simsiam", STEPS)}
         assert spread(runs[L[0]][-1][0]) < 0.005 and spread(runs[R[0]][-1][0]) > 0.2

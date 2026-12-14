@@ -7,6 +7,14 @@ RING = np.array([3.2, 0.3, 0])
 
 
 class TwoViews(Scene):
+    """The clip in full. The note's caption keeps only what a reader needs not to be misled; the rest is recorded here.
+
+    A toy, shared by the clips in this series: six made-up images, a linear map into 2D as the encoder, and Gaussian
+    noise in place of augmentation (the photo, crop and color views are only schematic). Every embedding is a
+    direction, a point on the circle, and an image's two views share its hue. The dots move by real gradient steps
+    on NT-Xent at τ = 0.2, with the rest of the batch as the only negatives. The toy cannot undo noise in its own
+    input, so siblings end up neighbors rather than one point, while the six images spread evenly round the circle.
+    """
     def construct(self):
         img = picture([-4.7, 0.3, 0], HUES[0])
         self.add(img, ring(RING))
@@ -40,6 +48,13 @@ class TwoViews(Scene):
 
 
 class Temperature(Scene):
+    """The clip in full. The note's caption keeps only what a reader needs not to be misled; the rest is recorded here.
+
+    Made-up positions: an anchor view, its sibling, and the six views of three other images (N = 4, so 2(N − 1) = 6
+    negatives). Line width is each negative's softmax weight as a share of all six, which sets how hard the gradient
+    pushes the anchor away from it. The closest negative takes 47% of the push at τ = 0.5 and 93% at τ = 0.1. The
+    numbers belong to these positions, not to a trained model.
+    """
     def construct(self):
         c, r = np.array([-2.6, 0.25, 0]), 2.3
         at = lambda deg: c + r * np.array([np.cos(np.radians(deg)), np.sin(np.radians(deg)), 0])

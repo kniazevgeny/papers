@@ -47,6 +47,11 @@ def headers():
 
 
 class VoxelVsGraph(Scene):
+    """The clip in full. The note's caption keeps only what a reader needs not to be misled; the rest is recorded here.
+
+    The same made-up 2D pocket, seen both ways. CAPSIF:V places each residue, by its Cβ atom (Cα for glycine), in a
+    2 Å voxel of a 3D grid; CAPSIF:G links residues within 12 Å of each other. Sizes here are schematic.
+    """
     def construct(self):
         mid = (LEFT_C + RIGHT_C) / 2
         left, right = residues(mid), residues(mid)
@@ -77,6 +82,13 @@ class VoxelVsGraph(Scene):
 
 
 class Rotation(Scene):
+    """The clip in full. The note's caption keeps only what a reader needs not to be misled; the rest is recorded here.
+
+    The same made-up pocket, turning. The grid stays axis-aligned, so different voxels fill; CAPSIF:V trains on
+    random rotations to cope. The graph keeps its edges and distances, so an equivariant network's per-residue
+    output (circled, also made up) turns with the input by construction: a symmetry prior, not a guarantee of
+    accuracy.
+    """
     def construct(self):
         cells, left, right = grid(LEFT_C), residues(LEFT_C), residues(RIGHT_C)
         graph = VGroup(edges(right), right)
@@ -101,6 +113,12 @@ class Rotation(Scene):
 
 
 class Dice(Scene):
+    """The clip in full. The note's caption keeps only what a reader needs not to be misled; the rest is recorded here.
+
+    Two made-up proteins. A predicts half of the true site and nothing else; B predicts the whole site and as many
+    extra residues. Each scores Dice 0.67, so the mean Dice is 0.67. Mean precision and mean recall are both 0.75,
+    and the F1 of those two means is 0.75: a different number.
+    """
     def construct(self):
         formula = text("Dice = 2|P∩T| / (|P| + |T|)", 36, weight=BOLD).move_to([0, 3.4, 0])
         legend = VGroup(text("T: true binding residues", 29, GREEN), text("P: predicted", 29, INDIGO)).arrange(RIGHT, buff=0.6).move_to([0, 2.7, 0])

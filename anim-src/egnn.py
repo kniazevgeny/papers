@@ -52,6 +52,14 @@ def node(p, h, label):
 
 
 class MessagePassing(Scene):
+    """The clip in full. The note's caption keeps only what a reader needs not to be misled; the rest is recorded here.
+
+    One layer on four made-up 2D nodes, shown for node i only (in the layer every node updates at once). Each
+    neighbor's message is computed from both nodes' features and their squared distance; the summed messages and i's
+    old feature give its new one (its shade). Then i moves by a weighted sum of steps along xᵢ − xⱼ (teal, the sum
+    in black). The three learned functions are made-up stand-ins. Rotating the input leaves the new feature
+    unchanged and turns i's update with it.
+    """
     def construct(self):
         angle = ValueTracker(0)
         x = lambda: X @ rot(angle.get_value())

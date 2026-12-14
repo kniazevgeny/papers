@@ -70,7 +70,7 @@ topic: Collapse
 
 Figure 2 is the paper's central experiment. Two runs share the architecture, the hyperparameters and the batch norm. One has `detach()`, the other does not. Without it, the loss hits $-1$, its minimum, almost at once, and the linear probe scores 0.1% against 67.7%.
 
-![Illustrative only. The toy from the SimCLR and BYOL clips: six made-up images, a linear map into 2D as the encoder, noise for augmentation, the same start on both sides and real gradient steps. Both sides have the predictor and the symmetrized loss, and differ only in whether the gradient also flows into the target view. Without stop-gradient every image reaches one point and the standard deviation of the normalized outputs drops to 0. With it the points stay spread, at 0.71, which is 1/√d for d = 2. Over ten random seeds the left side collapses in 7. The right side never does, though in 5 it ends bunched to one side (std 0.23 to 0.35). The toy shows the effect, not the reason, and does not test the EM-like hypothesis.](anim/stop-gradient.webm)
+![SimCLR’s toy; the two sides differ only in stop-gradient. It shows the effect, not the reason.](anim/stop-gradient.webm)
 
 What the experiment licenses:
 

@@ -56,6 +56,15 @@ def psf(x, z, at, depth=40e-3):
 
 
 class Localization(Scene):
+    """The clip in full. The note's caption keeps only what a reader needs not to be misled; the rest is recorded here.
+
+    Simulated: one bubble at 40 mm depth, drawn with the paper's PSF model (a Gaussian λ deep and arctan(λ/d) wide
+    in angle, d being the 19.2 mm aperture, taken here as full widths at half maximum) plus a little noise. The
+    pixels follow the paper's grid, λ/6 deep and 0.5° across, drawn as rectangles. The bubble drifts across two
+    pixel edges. The red box is the brightest pixel, which can only jump; the cross is the 5 × 5 polynomial fit. The
+    error figures hold for this noise level only: real precision depends on the signal-to-noise ratio (page 3),
+    which through a skull is low.
+    """
     def construct(self):
         depth = 40e-3
         dx, dz = depth * np.radians(0.5), LAM / 6  # the paper's grid: 0.5° across, λ/6 deep
@@ -114,6 +123,15 @@ class Localization(Scene):
 
 
 class Accumulation(Scene):
+    """The clip in full. The note's caption keeps only what a reader needs not to be misled; the rest is recorded here.
+
+    Simulated, with made-up vessels in a 6 × 6 mm window. Each bubble is drawn with the paper's PSF model, localized
+    with a 20 µm error, and linked to its own position in the previous frame, which skips the matching a real
+    tracker has to do. The map draws each track as a line and blurs it with the paper's 62 µm kernel. At the end,
+    the left panel sums every frame's echo power, roughly what a conventional Doppler image of the same flow shows.
+    Two of the vessels run 0.35 mm apart, like the close pair in Fig. 1i: the summed image shows one blurred vessel,
+    the map two. The clip covers 438 frames, about half a second at 800 Hz; the paper's maps use 24 s to 2 min 15 s.
+    """
     def construct(self):
         mm, half = 1e-3, 3e-3  # a 6 x 6 mm window around 40 mm depth
         s = np.linspace(0, 1, 600)[:, None]
@@ -215,6 +233,17 @@ class Accumulation(Scene):
 
 
 class SkullAberration(Scene):
+    """The clip in full. The note's caption keeps only what a reader needs not to be misled; the rest is recorded here.
+
+    Simulated: one bubble 40 mm deep and 2 mm off axis under the paper's 96-element, 0.2 mm pitch array, one
+    diverging wave from a virtual source 11.44 mm behind it, and a 2-cycle 2 MHz pulse. The skull is a made-up bone
+    layer about 3 mm thick whose thickness varies by up to ±0.45 mm, applied as a phase screen on the way back only.
+    It shifts the echoes by up to about 130 ns, a quarter of a period. The correction follows the Methods: flatten
+    the echo with the straight-ray delays, cross-correlate each element with the mean, repeat. Here it recovers the
+    shifts to within 1 ns; the peak rises 1.7 times and the lateral width at half maximum shrinks from 4.2 to 1.9
+    mm. Both images are at 30 dB on the same scale. The drawing on the left is not to scale and its wavefront is
+    schematic. The dots are the simulated shifts of every fourth element, early drawn up.
+    """
     def construct(self):
         # The skull as a near-field phase screen (page 6): a bone layer of varying thickness right under the array.
         # Bone is twice as fast, so each element's echo arrives early by thickness x (1/c_bone - 1/c).
@@ -335,6 +364,14 @@ class SkullAberration(Scene):
 
 
 class AcquisitionTiming(Scene):
+    """The clip in full. The note's caption keeps only what a reader needs not to be misled; the rest is recorded here.
+
+    Drawn to the paper's numbers (page 12). Pulses go out at 4,900 Hz, the paper's "typical" maximum for the imaging
+    depth, in groups of four, one per virtual source. Each group is summed into one compound frame, and groups
+    repeat at 800 Hz. Four pulses take 816 µs of each 1.25 ms frame, so there is a gap before the next group: the
+    two rates are consistent. Then 1 s of imaging and 1 s off while the raw data are written to disk, repeated for
+    24 s to 2 min 15 s depending on the patient. Zoomed out, each 1 s block holds 800 frames.
+    """
     def construct(self):
         prf, fr, burst = 4900, 800, 1.0  # pulses per second, compound frames per second, seconds on (then as long off)
         assert 4 / prf < 1 / fr  # four pulses fit in a frame period, with time to spare

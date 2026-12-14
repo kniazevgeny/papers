@@ -44,6 +44,14 @@ def link(a, b, **kw):
 
 
 class SkipConnections(Scene):
+    """The clip in full. The note's caption keeps only what a reader needs not to be misled; the rest is recorded here.
+
+    A two-level toy U on a made-up 16 × 16 cell (the paper's network pools four times, not twice). Each feature map
+    is drawn as a picture of the cell at that resolution; real maps have 64 to 1024 channels. Upsampling the coarse
+    map alone gives a blurry boundary; the skips hand the decoder the encoder's map at the same resolution. In U-Net
+    the decoder concatenates those features and learns how to combine them; here it simply takes the boundary from
+    the skip.
+    """
     def construct(self):
         frames = VGroup(*[frame(s, p) for s, p in zip(SIDE, ENC_AT)], *[frame(s, p) for s, p in zip(SIDE, DEC_AT)])
         heads = VGroup(text("input", 30, MUTED).next_to(frames[0], UP, 0.15), text("output", 30, MUTED).next_to(frames[3], UP, 0.15))

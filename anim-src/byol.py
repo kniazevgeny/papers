@@ -8,6 +8,16 @@ STEPS = 240
 
 
 class Collapse(Scene):
+    """The clip in full. The note's caption keeps only what a reader needs not to be misled; the rest is recorded here.
+
+    The toy from the SimCLR clips: six made-up images, a linear map into 2D as the encoder, noise for augmentation,
+    the same start on both sides and real gradient steps. Left: only the positive term, with gradients into both
+    views. Every image reaches one point and the loss reaches 0. Right: a predictor on the online side and a target
+    that is a moving average of the online encoder, with no gradient (rings mark the target's output). The average
+    uses τ = 0.99, faster than the paper's 0.996, to fit 240 steps. The points stay apart. This is the outcome in
+    one toy, not an explanation, which the notes below discuss. Over ten random seeds the left side collapses in 7.
+    The right side never does, though in one it ends bunched to one side.
+    """
     def construct(self):
         plain, byol = train("naive", STEPS), train("byol", STEPS)
         loss = lambda W: cos_loss(SHOWN[0] @ W.T, SHOWN[1] @ W.T)  # the drawn views' |unit(z1) - unit(z2)|^2

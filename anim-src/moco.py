@@ -8,6 +8,14 @@ GRAY = "#b5b1a7"  # keys of images we don't follow
 
 
 class Queue(Scene):
+    """The clip in full. The note's caption keeps only what a reader needs not to be misled; the rest is recorded here.
+
+    A toy queue of 6 batches with 4 keys each (the paper: 65,536 keys at batch 256, so 256 batches), at made-up
+    places on the circle. One image per batch is followed in its own hue; the rest are gray. Each step the key
+    encoder's outputs for the new batch go in and the oldest batch comes out. The query, the followed image's other
+    view, is contrasted with its own key and with the queued keys, so this step's positive key is a negative for the
+    next six steps' queries.
+    """
     def construct(self):
         n, b, cw = 6, 4, 1.45  # batches in the queue, keys per batch, cell width
         angles = np.random.default_rng(2).uniform(0, 360, (n, b))
@@ -56,6 +64,16 @@ class Queue(Scene):
 
 
 class Momentum(Scene):
+    """The clip in full. The note's caption keeps only what a reader needs not to be misled; the rest is recorded here.
+
+    Encoder weights drawn as a 2D point. The query encoder's path is made up: a slow drift plus step-to-step noise
+    standing in for SGD's jitter. The key encoder is computed from it with the update above. Amber marks are where
+    the key encoder was when each batch now in the queue was encoded, one mark per 32 of the last 256 steps. At m =
+    0 the key encoder is the query encoder, so the queued keys come from encoders scattered by the noise. At m =
+    0.999 it trails about 1,000 steps behind and the noise averages out, so the marks sit on one short, smooth
+    stretch. How much that matters in a real network depends on how noisy its weights are, which this drawing does
+    not know.
+    """
     def construct(self):
         rng = np.random.default_rng(4)
         t0, T = 4000, 600  # steps run before the clip starts (so the moving average has caught up), steps shown

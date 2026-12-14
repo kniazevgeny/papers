@@ -42,6 +42,13 @@ IMG, ENC, DEC = np.array([-3.8, 0.6, 0]), np.array([0, 0.6, 0]), np.array([3.8, 
 
 
 class Masking(Scene):
+    """The clip in full. The note's caption keeps only what a reader needs not to be misled; the rest is recorded here.
+
+    A made-up abstract image in 64 patches, not 196. A random 75% are hidden, and the encoder gets only the visible
+    16, with no mask tokens. The decoder puts the encoded tokens back in place, adds the shared mask token at each
+    hidden position, and predicts pixels there. The prediction drawn here is just a smoothing of the visible colors,
+    not a model's output, and the position embeddings are not shown.
+    """
     def construct(self):
         image = VGroup(*[patch(c).move_to(spot(k, IMG)) for k, c in enumerate(COLORS)])
         heads = VGroup(*[text(s, 32, MUTED).move_to(at + 2.35 * UP) for s, at in [("image", IMG), ("encoder", ENC), ("decoder", DEC)]])

@@ -63,7 +63,7 @@ A 224-pixel image is cut into $14 \times 14 = 196$ patches of 16 × 16 pixels.
 
 After pretraining the decoder is thrown away, and the encoder is run on all 196 real patches.
 
-![A made-up abstract image in 64 patches, not 196. A random 75% are hidden, and the encoder gets only the visible 16, with no mask tokens. The decoder puts the encoded tokens back in place, adds the shared mask token at each hidden position, and predicts pixels there. The prediction drawn here is just a smoothing of the visible colors, not a model's output, and the position embeddings are not shown.](anim/masking.webm)
+![A made-up image in 64 patches, not 196; the prediction is a smoothing, not a model’s.](anim/masking.webm)
 
 ## Leaving mask tokens out pays twice
 page: 5

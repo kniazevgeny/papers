@@ -424,8 +424,12 @@ function renderBody(note, base, doc) {
       fig.append(img);
     }
     // A clip is a simplified drawing; say so, so it is never read as the paper's own figure or data.
-    const caption = [clip && 'Illustration, not data from the paper.', img.alt].filter(Boolean).join(' ');
-    if (caption) fig.append(el('figcaption', '', caption));
+    if (clip || img.alt) {
+      const caption = el('figcaption');
+      if (clip) caption.append(el('i', '', 'Illustration.'), img.alt ? ' ' : '');
+      caption.append(img.alt);
+      fig.append(caption);
+    }
   }
   for (const a of body.querySelectorAll('a[href^="http"]')) a.target = '_blank';
   // <base href="../"> would send #note links to the library; keep them on this page.

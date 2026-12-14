@@ -11,6 +11,12 @@ def box(lines, x, width, color=INK):
 
 
 class Recipe(Scene):
+    """The clip in full. The note's caption keeps only what a reader needs not to be misled; the rest is recorded here.
+
+    A diagram, not a simulation. MoCo's pipeline with SimCLR's two recipe changes dropped in: Gaussian blur joins
+    the augmentations and an MLP head replaces the linear one. The mechanism stays as it was. The key branch, a
+    momentum copy of the encoder and head that fills the queue, is drawn only as the queue.
+    """
     def construct(self):
         img = picture([-5.3, Y, 0], HUES[0], 0.9)
         aug, f = box(["crop, color", "gray, flip"], -3.0, 2.0), encoder("f", [-0.95, Y, 0])

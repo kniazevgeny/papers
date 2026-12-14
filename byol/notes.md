@@ -11,7 +11,7 @@ Everything so far in this library was about *supplying* negatives: [a huge batch
 
 BYOL (June 2020) removes them and trains with positives only. The loss it minimizes is one a constant output satisfies perfectly, and the network does not go there.
 
-![The toy from the SimCLR clips: six made-up images, a linear map into 2D as the encoder, noise for augmentation, the same start on both sides and real gradient steps. Left: only the positive term, with gradients into both views. Every image reaches one point and the loss reaches 0. Right: a predictor on the online side and a target that is a moving average of the online encoder, with no gradient (rings mark the target's output). The average uses τ = 0.99, faster than the paper's 0.996, to fit 240 steps. The points stay apart. This is the outcome in one toy, not an explanation, which the notes below discuss. Over ten random seeds the left side collapses in 7. The right side never does, though in one it ends bunched to one side.](anim/collapse.webm)
+![SimCLR’s toy. Left: positives only; right: BYOL. It shows the outcome, not the mechanism.](anim/collapse.webm)
 
 ## A fact, and a hypothesis about it
 page: 2

@@ -37,6 +37,13 @@ def echo_y(d):
 
 
 class Hyperbola(Scene):
+    """The clip in full. The note's caption keeps only what a reader needs not to be misled; the rest is recorded here.
+
+    One made-up point scatterer under a 16-element array. The transmit is an untilted plane wave, so the way down
+    takes the same time for every element and the spread in arrival times comes from the way back, √((xᵢ − xₛ)² +
+    zₛ²)/c. Each echo is drawn as a single mark; real traces are waveforms, the delayed samples are interpolated,
+    and they add in phase. Every element is used: no f-number limit on the aperture.
+    """
     def construct(self):
         elems = VGroup(*[Rectangle(width=0.2, height=0.14, stroke_width=0).set_fill(INK, 1).move_to([x, ARRAY_Y, 0]) for x in ELEMS])
         scat = Dot(SCAT, radius=0.13, color=AMBER)
@@ -90,6 +97,13 @@ assert round(FNUM, 1) == 1.2, FNUM  # the paper: "If W/lambda = 1, ... f# = 1.2"
 
 
 class TravelTime(Scene):
+    """The clip in full. The note's caption keeps only what a reader needs not to be misled; the rest is recorded here.
+
+    One element and one made-up point scatterer, in arbitrary units with c = 1 and t₀ = 0. The transmit is an
+    untilted plane wave, so "out" is just the depth zₛ (Eq. 6 with θ = 0) and "back" is Eq. 3's straight line to the
+    element. Only the part of the echo still heading up toward the array is drawn. The recorded pulse is schematic:
+    a real trace holds overlapping echoes from every scatterer in the medium.
+    """
     def construct(self):
         top, xs, zs, xi = 2.4, -2.4, 2.7, -5.4  # array depth, scatterer (x, z) and the one element we follow, c = 1
         back = np.hypot(xi - xs, zs)
@@ -148,6 +162,15 @@ class TravelTime(Scene):
 
 
 class Aperture(Scene):
+    """The clip in full. The note's caption keeps only what a reader needs not to be misled; the rest is recorded here.
+
+    A pixel moving down under a 32-element array, not to scale. Lit elements are the ones Eq. 15 keeps at f# = 1.2,
+    the paper's value for W/λ = 1. The inset is Eq. 11's directivity for W/λ = 1, with the ±α cone where it stays
+    above −3 dB (0.71). An element is kept exactly when the pixel lies inside that element's cone, which is how Eq.
+    12 turns α into an f-number. At f# = 0 every element is summed. Red marks those that see the pixel from beyond
+    α: the paper's point is that their echoes are weaker, so they add more noise than signal. Signal and noise are
+    not simulated here.
+    """
     def construct(self):
         top, mid, pitch, n = 2.6, -2.4, 0.2, 32
         xs = mid + pitch * (np.arange(n) - (n - 1) / 2)
@@ -194,6 +217,14 @@ class Aperture(Scene):
 
 
 class SparseMatrix(Scene):
+    """The clip in full. The note's caption keeps only what a reader needs not to be misled; the rest is recorded here.
+
+    A toy F: 6 elements with 10 samples each, 8 pixels, f# = 1, c = 1 and an untilted plane wave. Row k holds pixel
+    k's two linear-interpolation weights (shade) for each element in its aperture, at the sample where that pixel's
+    echo would arrive. Shallow pixels use fewer elements. This F is real, as for RF data; for I/Q it is complex
+    because each weight also carries its phase rotator. The 99.8% is the paper's bound for 1,000 samples per element
+    and linear interpolation (Eq. 19).
+    """
     def construct(self):
         # A toy: 6 elements, 10 samples each, 8 pixels, f# = 1, c = 1 and one sample per unit of time.
         x_el, n_s, t0 = np.arange(6) - 2.5, 10, 3
@@ -283,6 +314,16 @@ def picture(rgba, size, center):
 
 
 class SpeedOfSound(Scene):
+    """The clip in full. The note's caption keeps only what a reader needs not to be misled; the rest is recorded here.
+
+    Simulated: one point scatterer 20 mm deep under a 64-element 5 MHz linear array, true c = 1,540 m/s, one
+    untilted plane wave, f# = 1.2. Left: RF echoes of 12 of the elements, each read around the delay DAS computes
+    with the assumed c. The dots mark the echo peaks, which line up only at the right c. Right: the beamformed point
+    at 40 dB dynamic range, in a 4 × 4 mm window that follows it, since a wrong c also moves it in depth. Bottom:
+    Eq. 16 over a grid of pixels around the point, in dB below its peak (floored at −30), with a little noise added
+    so the phase variance never reaches zero. One clean point is the easy case. The paper applies the metric to a
+    speckle phantom and to carotids.
+    """
     def construct(self):
         zs = 20e-3
         iq = iq_data([(0.0, zs)], noise=0.02)  # the noise keeps the phase variance from reaching zero
@@ -344,6 +385,14 @@ class SpeedOfSound(Scene):
 
 
 class Compounding(Scene):
+    """The clip in full. The note's caption keeps only what a reader needs not to be misled; the rest is recorded here.
+
+    Simulated: three made-up point scatterers under a 64-element 5 MHz linear array, and 5 plane waves tilted from
+    −10° to +10°, the paper's carotid protocol. Each transmit is beamformed with its own d_TX (Eq. 6) at f# = 1.2.
+    The sum adds the complex I/Q images before the envelope is taken. Every panel is shown at 40 dB, normalized to
+    its own peak. Isolated points show the sidelobes cancelling. The contrast gain the paper measures (Fig. 8) is in
+    a speckle phantom with cysts, which is not simulated here.
+    """
     def construct(self):
         scats = [(-3.5e-3, 15e-3), (2.5e-3, 19e-3), (-0.5e-3, 23.5e-3)]
         angles = np.radians([-10, -5, 0, 5, 10])  # the paper's carotid protocol: 5 plane waves from -10 to 10 degrees
@@ -403,6 +452,15 @@ def lobes(db):
 
 
 class Apodization(Scene):
+    """The clip in full. The note's caption keeps only what a reader needs not to be misled; the rest is recorded here.
+
+    Simulated: one point 20 mm deep under a 64-element 5 MHz linear array, one untilted plane wave, every element
+    used. The weights morph from rectangular to Hann (a Tukey window, taper 0 to 1). The curve is the beamformed
+    amplitude along a horizontal line through the point, in dB, with the rectangular profile kept in grey. The
+    numbers are for this simulated broadband pulse, with main-lobe width measured at −6 dB. A continuous wave would
+    give the textbook −13 dB first sidelobe for a rectangular aperture. The tapered windows are this note's
+    addition, not something the paper tests.
+    """
     def construct(self):
         zs, half = 20e-3, 3e-3
         iq = iq_data([(0.0, zs)])
@@ -445,6 +503,14 @@ assert round(1 / (LINES * ROUND_TRIP), -1) == 150, 1 / (LINES * ROUND_TRIP)
 
 
 class FocusedVsPlane(Scene):
+    """The clip in full. The note's caption keeps only what a reader needs not to be misled; the rest is recorded here.
+
+    Schematic, not simulated: four made-up points, a 128-line scan drawn with 32 elements. Both sides take the same
+    time per transmit, the echoes' round trip from the bottom of the field. Focused, each transmit images one line;
+    a plane wave gives a whole frame. Its points are drawn blurred to stand for the missing transmit focus (the
+    compounding clip simulates real single-wave images). Left out: scanners that fire several focused lines at once,
+    and the extra transmits both sides spend on compounding or multiple foci.
+    """
     def construct(self):
         w, h, top = 4.8, 4.4, 2.35  # each panel: the medium, with the array along its top edge
         lc, rc = -3.0, 3.0

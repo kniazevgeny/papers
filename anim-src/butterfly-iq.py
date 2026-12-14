@@ -39,6 +39,18 @@ assert deflection(0.999) > 0.3 and deflection(1.01) is None
 
 
 class CmutDrum(Scene):
+    """The clip in full. The note's caption keeps only what a reader needs not to be misled; the rest is recorded here.
+
+    The textbook lumped model, not a simulation of this device: the membrane is a spring holding one plate of a
+    parallel-plate capacitor. Voltages are in units of the collapse voltage, since the paper gives no bias value,
+    and the pull is drawn as V², the force at a fixed gap. The same AC, 0.3, is applied alone and then on a 0.6
+    bias. Alone it pulls at twice the drive frequency, and its swing in V² is 8 times smaller than on the bias,
+    where the middle term 2·V_bias·v dominates. The drawing is not to scale (the real membrane is 25 times thicker
+    than the gap) and its deflection is doubled. The membrane simply follows the force; a real one has its own
+    dynamics, heavily damped by the tissue in front of it. In this model the force wins once the membrane is pulled
+    a third of the way across the gap, which happens at the collapse voltage. It is drawn releasing once the voltage
+    falls well below that.
+    """
     def construct(self):
         f, ac, bias = 1.25, 0.3, 0.6  # drive frequency (per clip second), AC and DC voltages, in units of the collapse voltage
         cues = [0.6, 2.9, 5.0, 6.1, 7.0]  # AC alone, bias added, ramp to collapse, ramp down, at rest
@@ -135,6 +147,15 @@ class CmutDrum(Scene):
 
 
 class SoftwareLens(Scene):
+    """The clip in full. The note's caption keeps only what a reader needs not to be misled; the rest is recorded here.
+
+    A drawing in arbitrary units: 16 elements of one row. Each element fires once, at the delay shown by its bar,
+    and sends out a circular wavelet (grey). The blue front is where the wavelets add up. Focus: the outer elements
+    fire first, so every path reaches the green point at the same time. Steer: the same rule for a point off to the
+    side. Diverge: the middle fires first, as if the wave came from a virtual source behind the array, the transmit
+    transcranial ULM uses. On the chip the delays come in 6.25 ns steps and are set along the 64-element direction
+    too, which is the "virtual acoustic lens".
+    """
     def construct(self):
         top, c, n = 2.0, 4.0, 16  # array height, sound speed (units per clip second), elements drawn
         ex = np.linspace(-4.5, 4.5, n)
@@ -198,6 +219,14 @@ class SoftwareLens(Scene):
 
 
 class ChannelFunnel(Scene):
+    """The clip in full. The note's caption keeps only what a reader needs not to be misled; the rest is recorded here.
+
+    A diagram of one receive group, not a circuit. Each of the eight elements has its own amplifier (TIA), and the
+    group shares one 10-bit ADC: the chip either averages up to eight TIA outputs in analog or passes one of them
+    (page 4). With 1,120 groups, 8,960 elements become 1,120 digitized channels at up to 40 MHz, 448 Gbps in all
+    (page 5). The 8,960 amplifiers are the per-element TIAs; the abstract's "more than 11,000" counts other
+    amplifiers too. The paper gives no data rate for the USB link.
+    """
     def construct(self):
         elements, adcs, rate, bits = 140 * 64, 1120, 40e6, 10
         assert elements == 8960 and elements // 8 == adcs and adcs * rate * bits == 448e9
