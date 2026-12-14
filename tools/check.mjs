@@ -1,9 +1,10 @@
 // node tools/check.mjs                   check every paper in papers.json
-// node tools/check.mjs <slug>            check tags, quotes (found on their page), links and image/clip files in a paper's notes
+// node tools/check.mjs <slug>            check tags, quotes (found on their page), links and image/clip files in a paper's notes;
+//                                        warn (⚠, not a problem) about notes over 140 words
 // node tools/check.mjs <slug> --dump 3   print page 3 text (to pick quotes from)
 import fs from 'node:fs';
 import * as pdfjs from '../vendor/pdfjs/pdf.min.mjs';
-import { parseNotes, findQuote, KINDS, slugify, clipFiles } from '../lib.js';
+import { parseNotes, findQuote, KINDS, slugify, clipFiles, noteWords } from '../lib.js';
 
 pdfjs.GlobalWorkerOptions.workerSrc = new URL('../vendor/pdfjs/pdf.worker.min.mjs', import.meta.url).href;
 const root = new URL('../', import.meta.url);
@@ -26,7 +27,7 @@ const missing = s => `${s}/paper.pdf is missing; download it${source(s) ? ` from
 
 async function check(slug) {
   const notes = notesOf(slug), doc = await openPdf(slug);
-  let bad = 0;
+  let bad = 0, warned = 0;
   // A paper loaded from its source keeps no committed copy (see .gitignore), so a missing local PDF
   // only means quotes went unchecked. Without a "pdf" source the site itself needs the file: that is an error.
   if (!doc && source(slug)) console.log(`⚠ ${missing(slug)}`);
@@ -56,10 +57,13 @@ async function check(slug) {
       const ok = slugs.includes(p) && (!hash || (p === slug ? notes : notesOf(p)).some(t => slugify(t.title) === hash));
       if (!ok) problems.push(`broken link ${p}/${hash ? `#${hash}` : ''}`);
     }
+    // A warning, not a problem: a long card doesn't fit a phone screen; split it into notes with their own quotes.
+    const words = noteWords(n.body), long = words > 140 ? [`${words} words; split it (aim for ~120)`] : [];
     bad += problems.length;
-    console.log(`${problems.length ? '✗' : '✓'} p${n.page} ${n.title}${problems.map(x => ` — ${x}`).join('')}`);
+    warned += long.length;
+    console.log(`${problems.length ? '✗' : long.length ? '⚠' : '✓'} p${n.page} ${n.title}${[...problems, ...long].map(x => ` — ${x}`).join('')}`);
   }
-  console.log(`${notes.length} notes, ${bad} problems`);
+  console.log(`${notes.length} notes, ${bad} problems${warned ? `, ${warned} long notes` : ''}`);
   return bad;
 }
 

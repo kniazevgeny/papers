@@ -11,6 +11,7 @@
 //   Link another note with [text](#note-title-slug), another paper with [text](other-slug/#note-title-slug).
 //   Embed a looping clip with ![caption](anim/name.webm); see clipFiles below.
 //   Don't reproduce the paper's tables or figures in a card, the page is beside it; keep only the numbers the point needs.
+//   Keep a note under ~120 words; split a longer one into notes with their own quotes.
 
 // A fixed set of note kinds, so a color means the same thing in every paper.
 export const KINDS = {
@@ -30,6 +31,9 @@ export const slugify = s => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(
 // (anim-src/) into three files side by side: name.webm, name.mp4 (for browsers without WebM) and
 // name.png (its first frame, the poster). Returns those paths, or null for an ordinary image.
 export const clipFiles = src => (src.endsWith('.webm') ? ['.webm', '.mp4', '.png'].map(ext => src.slice(0, -5) + ext) : null);
+
+// Words in a note body, not counting ![caption](file) embeds or bare Markdown marks (###, -, |): a card should fit a phone screen.
+export const noteWords = body => body.replace(/!\[[^\]]*\]\([^)]*\)/g, ' ').split(/\s+/).filter(w => /[\p{L}\p{N}]/u.test(w)).length;
 
 export function parseNotes(md) {
   return md.split(/^## /m).slice(1).map(block => {

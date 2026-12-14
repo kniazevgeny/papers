@@ -1,7 +1,13 @@
 // node --test tools/lib.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parseNotes, findQuote, clipFiles } from '../lib.js';
+import { parseNotes, findQuote, clipFiles, noteWords } from '../lib.js';
+
+test('noteWords counts body words, leaving out image and clip embeds with their captions', () => {
+  assert.equal(noteWords('One two $x^2$\n\n### three\n- four | 5 |'), 6);
+  assert.equal(noteWords('Before.\n\n![A long caption (with parens), many words](anim/a.webm)\n\nAfter [a link](#b).'), 4);
+  assert.equal(noteWords(''), 0);
+});
 
 test('clipFiles names the three files of a clip, and leaves ordinary images alone', () => {
   assert.deepEqual(clipFiles('anim/dice.webm'), ['anim/dice.webm', 'anim/dice.mp4', 'anim/dice.png']);
