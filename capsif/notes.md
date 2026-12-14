@@ -109,11 +109,21 @@ quote: only calculated for proteins that yield predictions
 tag: Caveat
 topic: Metrics
 
-The center-distance metric, DCC, measures how close the predicted region's center is to the experimental region's center. It does not measure residue overlap: a region can have a plausible center while labeling the wrong residues.
+DCC is averaged only over proteins that get a prediction, so always read it together with coverage. A model that stays silent on its hard cases gets a better DCC for it.
 
-Table 1 reports DCC of **4.48 Å for CAPSIF:V** and **5.85 Å for CAPSIF:G**, with prediction coverage of **94.4%** and **83.2%**, respectively. FTMap has 10.56 Å DCC at 100% coverage; Kalasanty has 14.62 Å at 90%. Because DCC excludes cases with no predictions, always read distance together with coverage.
+DCC measures how close the predicted region's center is to the experimental region's center. It does not measure residue overlap: a region can have a plausible center while labeling the wrong residues.
 
-The detailed Results report CAPSIF:V success rates of **62.7% at Dice > 0.6** and **56.5% at DCC < 4 Å**. Page 8's Discussion incorrectly associates 62.7% with the distance criterion; it also associates the graph model's 55.2% with that criterion, whereas Results give 46.0% for graph DCC success. Page 5 itself says “less than 0.6 Dice” for the graph's 55.2%, conflicting with the stated success definition. Avoid treating those conflicting sentences as interchangeable evidence.
+Table 1 reports DCC of **4.48 Å for CAPSIF:V** and **5.85 Å for CAPSIF:G**, with prediction coverage of **94.4%** and **83.2%**, respectively. FTMap has 10.56 Å DCC at 100% coverage; Kalasanty has 14.62 Å at 90%.
+
+## The Discussion misquotes the success rates
+page: 8
+quote: predicted region to the center of the experimentally determined region (DCC) within 4 Å
+tag: Caveat
+topic: Metrics
+
+This paragraph pairs the success rates with the wrong criteria; use the Results on page 5 instead. There, CAPSIF:V succeeds on **62.7% at Dice > 0.6** and **56.5% at DCC < 4 Å**, and CAPSIF:G on 55.2% by Dice and **46.0%** by DCC.
+
+Here the Discussion attaches 62.7% to the distance criterion, and the graph model's 55.2% to it too. Page 5 has its own slip: it says “less than 0.6 Dice” for the graph's 55.2%, conflicting with the stated success definition. Avoid treating these conflicting sentences as interchangeable evidence.
 
 ## Stronger baselines on this task, not a universal leaderboard
 page: 8
@@ -135,21 +145,27 @@ The parameter counts differ by roughly **430 times**. The implementations also u
 
 The authors suggest that explicit empty-space representation helps the UNet recognize pocket geometry. That is a plausible hypothesis, not a demonstrated mechanism: the reported experiment does not separately vary access to empty space. The graph model's much smaller parameter count is likewise not, by itself, a measured comparison of runtime or memory use.
 
+## The AF2 test: same proteins, predicted structures
+page: 6
+quote: We reconstructed the test protein structure dataset
+tag: Method
+topic: Robustness
+
+This test asks whether CAPSIF:V still works without an experimental structure. Every test protein so far came from the **PDB**: an experimentally solved structure, crystallized *with the sugar bound* and the sugar then deleted. In real use you usually don't have that. You have a sequence and a structure **predicted by AlphaFold2 (AF2)**, with no sugar involved.
+
+So the authors re-predicted each test protein with AF2 and ran CAPSIF:V on both versions. Same proteins, same true labels, only the input structure differs. These are paired inputs for the existing test proteins, not a new independent test population. The results are in [the next note](#predicted-structures-similar-dice-more-missing-predictions).
+
 ## Predicted structures: similar Dice, more missing predictions
 page: 6
 quote: Metrics for CAPSIF:Voxel inputting PDB or AF2 structures.
 tag: Result
 topic: Robustness
 
-### The setup
-Every test protein so far came from the **PDB**: an experimentally solved structure, crystallized *with the sugar bound* and the sugar then deleted. In real use you usually don't have that. You have a sequence and a structure **predicted by AlphaFold2 (AF2)**, with no sugar involved. So the authors re-predicted each test protein with AF2 and ran CAPSIF:V on both versions. Same proteins, same true labels, only the input structure differs.
-
-### The numbers
-On the AF2 versions, CAPSIF:V's mean Dice changes from **0.597 to 0.586**, and MCC from **0.599 to 0.598**. Those averages support some robustness to the tested structural changes.
+On AF2 structures, CAPSIF:V's mean Dice barely moves, but it more often predicts nothing at all. Mean Dice changes from **0.597 to 0.586**, and MCC from **0.599 to 0.598**. Those averages support some robustness to the tested structural changes.
 
 The trade-off is visible in the other metrics: precision falls from **0.598 to 0.508**, recall rises from **0.647 to 0.744**, and coverage falls from **94.4% to 85.0%**. DCC improves from **4.48 to 3.76 Å**, but is conditional on producing a prediction. A lower conditional distance alongside more complete failures is not uniformly better performance.
 
-These are paired inputs for the existing test proteins, not a new independent test population. Why the averages hide failures is [the next note](#small-backbone-errors-can-erase-the-pocket).
+Why the averages hide failures is [the next note](#small-backbone-errors-can-erase-the-pocket).
 
 ## Small backbone errors can erase the pocket
 page: 7
@@ -157,14 +173,28 @@ quote: removed for some of the small backbone errors produced by AF2
 tag: Caveat
 topic: Robustness
 
-The full sentence: CAPSIF:V finds *no* binding site on **15%** of AF2 structures, against **5%** of PDB structures, "suggesting that the signal about sugar binding is removed for some of the small backbone errors produced by AF2."
+On AF2 structures CAPSIF:V finds *no* binding site three times as often: on **15%** of them, against **5%** of PDB structures, "suggesting that the signal about sugar binding is removed for some of the small backbone errors produced by AF2."
 
 In plainer words: the **backbone** is the protein's main chain, which sets its overall shape. AF2 usually gets it right to within about an ångström, but small shifts in the wrong place can flatten or close the pocket. CAPSIF:V reads pocket *shape* from the voxel grid, so with the pocket gone it predicts nothing at all, rather than a slightly worse site.
 
-### Pairwise, not averaged
-Comparing each protein's two inputs, PDB beats AF2 by at least 0.15 Dice on **14.9%** of proteins, and AF2 beats PDB by that margin on **8.7%**. The rest are within 0.15. So the near-identical means come from a mostly-similar majority plus failures on *both* sides that partly cancel.
+## Pairwise, the AF2 differences cut both ways
+page: 7
+quote: predicts a Dice coefficient of at least 0.15 units higher for PDB structures
+tag: Result
+topic: Robustness
 
-### What isn't shown
+The near-identical mean Dice hides large per-protein swings in both directions. Comparing each protein's two inputs, PDB beats AF2 by at least 0.15 Dice on **14.9%** of proteins, and AF2 beats PDB by that margin on **8.7%**. The rest are within 0.15.
+
+So the similar means come from a mostly-similar majority plus failures on *both* sides that partly cancel.
+
+## The pocket-error explanation is untested
+page: 7
+quote: in most of the test cases, AF2 captures the structures with angstrom level accuracy
+tag: Caveat
+topic: Robustness
+
+The paper suggests why AF2 inputs fail but doesn't show it:
+
 - The "backbone errors" explanation is the authors' hypothesis. The paper doesn't measure the pocket error in the failed cases.
 - The PDB inputs have an advantage built in: they were solved with the sugar present, so the pocket is already in its bound shape. An AF2 model has no sugar, so it may show the unbound shape. *(My inference; the paper doesn't separate this from AF2 error.)*
 - AF2's own confidence score (pLDDT) doesn't predict which proteins fail ([see the confidence note](#confidence-is-not-an-established-failure-detector)), so you can't screen the failures out in advance.
