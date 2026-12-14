@@ -263,7 +263,7 @@ topic: Aperture
 
 [Apodization](#apodization-the-weights-the-paper-leaves-at-one) is the usual window trade from spectral analysis: the aperture is to the beam pattern what a time window is to a spectrum.
 
-Apodization can be applied on transmit too, which is what the [Butterfly paper](butterfly-iq/#transmit-delays-at-6-25-ns-and-a-lens-in-software) means by "apodized" waveforms.
+Apodization can be applied on transmit too, which is what the [Butterfly paper](butterfly-iq/#280-waveform-generators-feed-8-960-elements) means by "apodized" waveforms.
 
 ## Adaptive beamformers compute the weights from the data
 page: 9
