@@ -227,7 +227,7 @@ Table 4 is an ImageNet linear probe on ResNet-50, every method rerun by these au
 - BYOL ends 3 points ahead. The two differ in more than the momentum encoder (batch size, optimizer, heads), so this bounds what the moving average is worth more than it measures it. The authors' own wording is that it "may be beneficial for accuracy".
 - "Competitive" in the abstract is fair. "Simplest" is the claim that holds without qualification.
 
-The reproductions are generous to the competition, which is worth noticing. SimCLR, MoCo v2 and SwAV all come out *better* than in their own papers (Table C.1, page 10). MoCo v2 gains 2.4 points at 200 epochs from a symmetrized loss, the adjustment that [its own comparison](mocov2/#passing-simclr-at-batch-256) lacked.
+The reproductions are generous to the competition, which is worth noticing. SimCLR, MoCo v2 and SwAV all come out *better* than in their own papers (Table C.1, page 10). MoCo v2 gains 2.4 points at 200 epochs from a symmetrized loss, the adjustment that [its own comparison](mocov2/#the-simclr-rows-were-not-rerun) lacked.
 
 On transfer (Table 5), the five methods sit within about 2 AP of each other on VOC and COCO, and all are level with supervised pretraining or ahead of it. On detection the choice among them matters much less than the linear probe suggests, as in [MoCo v2](mocov2/#ten-points-on-imagenet-one-and-a-half-on-detection).
 

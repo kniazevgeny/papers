@@ -155,7 +155,7 @@ Beyond the probe:
 
 Two things about how the number was produced:
 
-- The probe's learning rate was chosen on 10,009 images held out from the *training* set, and accuracy is then reported on the official validation set. That is cleaner than tuning on the reported set, as [MoCo v2 does for its temperature](mocov2/#the-head-only-pays-off-after-retuning-the-temperature).
+- The probe's learning rate was chosen on 10,009 images held out from the *training* set, and accuracy is then reported on the official validation set. That is cleaner than tuning on the reported set, as [MoCo v2 does for its temperature](mocov2/#the-temperature-is-tuned-on-the-reported-number).
 - The run is 1000 epochs at batch 4096 on 512 TPU cores. The other rows of Table 1 differ in epochs, batch size and augmentation, each taken from its own paper. [SimSiam's reproduction table](simsiam/#the-comparison-table-is-a-reproduction) reruns them under one protocol, and BYOL still leads at long schedules.
 
 ## Batch size: flat down to 256
