@@ -466,6 +466,8 @@ function renderMarkdown(md) {
   md = md
     .replace(/\$\$([\s\S]+?)\$\$|\\\[([\s\S]+?)\\\]/g, (_, a, b) => stash(a ?? b, true))
     .replace(/\\\((.+?)\\\)|(?<![\\$])\$([^\s$](?:[^$\n]*?[^\s$\\])?)\$/g, (_, a, b) => stash(a ?? b, false));
+  // marked leaves " unescaped in alt="…", which cut a clip caption off at its first quote
+  md = md.replace(/!\[([^\]]*)\]\(/g, (_, alt) => `![${alt.replaceAll('"', '&quot;')}](`);
   return marked.parse(md).replace(/@@MATH(\d+)@@/g, (_, i) =>
     katex.renderToString(math[i].tex, { displayMode: math[i].displayMode, throwOnError: false }));
 }
