@@ -54,6 +54,8 @@ Figure 2 is the paper's central experiment. Two runs share the architecture, the
 
 The middle plot is the diagnostic to remember: the standard deviation of the normalized output, which stays near $1/\sqrt{d}$ with stop-gradient and drops to 0 without. If outputs were spread evenly over the unit sphere in $d$ dimensions, each coordinate would have standard deviation about $1/\sqrt{d}$ (0.022 for $d = 2048$). A standard deviation of zero means every image maps to the same vector. Checking it tells collapse apart from a run that merely diverged, which also scores 0.1% (footnote 4 on page 4).
 
+![Illustrative only. The toy from the SimCLR and BYOL clips: six made-up images, a linear map into 2D as the encoder, noise for augmentation, the same start on both sides and real gradient steps. Both sides have the predictor and the symmetrized loss, and differ only in whether the gradient also flows into the target view. Without stop-gradient every image reaches one point and the standard deviation of the normalized outputs drops to 0. With it the points stay spread, at 0.71, which is 1/√d for d = 2. Over ten random seeds the left side collapses in 7. The right side never does, though in 5 it ends bunched to one side (std 0.23 to 0.35). The toy shows the effect, not the reason, and does not test the EM-like hypothesis.](anim/stop-gradient.webm)
+
 What the experiment licenses:
 
 - **Collapsed solutions exist for this loss and architecture**, and plain gradient descent finds them immediately.

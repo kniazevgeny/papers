@@ -61,6 +61,8 @@ topic: Negatives
 
 Each step, the current batch's keys are pushed into the queue and the oldest batch is dropped. With batch 256 and $K = 65{,}536$, the queue holds keys from the last 256 steps.
 
+![A toy queue of 6 batches with 4 keys each (the paper: 65,536 keys at batch 256, so 256 batches), at made-up places on the circle. One image per batch is followed in its own hue; the rest are gray. Each step the key encoder's outputs for the new batch go in and the oldest batch comes out. The query, the followed image's other view, is contrasted with its own key and with the queued keys, so this step's positive key is a negative for the next six steps' queries.](anim/queue.webm)
+
 Dropping the oldest keys matters: they were made by the oldest encoder, so they're the least consistent with the current one. A memory bank never drops anything, which is exactly its problem.
 
 ## The momentum encoder
@@ -76,6 +78,8 @@ $$
 $$
 
 With $m = 0.999$, the key encoder changes very slowly, so keys encoded 256 steps apart are still nearly comparable. That slowness is the point.
+
+![Encoder weights drawn as a 2D point. The query encoder's path is made up: a slow drift plus step-to-step noise standing in for SGD's jitter. The key encoder is computed from it with the update above. Amber marks are where the key encoder was when each batch now in the queue was encoded, one mark per 32 of the last 256 steps. At m = 0 the key encoder is the query encoder, so the queued keys come from encoders scattered by the noise. At m = 0.999 it trails about 1,000 steps behind and the noise averages out, so the marks sit on one short, smooth stretch. How much that matters in a real network depends on how noisy its weights are, which this drawing does not know.](anim/momentum.webm)
 
 This "slow teacher" trick outlived the queue: BYOL, DINO and DINOv2 all keep an EMA target network, even though they drop negatives entirely. Worth remembering when we get there.
 
