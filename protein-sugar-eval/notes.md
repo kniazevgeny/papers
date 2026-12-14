@@ -60,7 +60,7 @@ The benchmark is small, and the funnel that produces it is the most informative 
 
 RSCC is the real-space correlation coefficient: how well the electron density you would compute from the fitted ligand matches the density actually measured in the experiment. A low RSCC means the atoms were placed where the crystallographer thought they should be rather than where the data demands. Filtering on it is unusual and good — it is a filter on whether the *answer* is trustworthy, and none of the three residue-level papers applied one: they filtered on a structure's overall resolution where they filtered at all, not on whether the bound sugar itself is supported by density (see [what counts as a positive label](capsif/#what-counts-as-a-positive-label)).
 
-The surviving 20 are 9 monosaccharide, 3 disaccharide, 5 longer-polymer and 3 sugar-plus-nucleotide targets. Counting Table 1's ligand strings by hand reproduces that split exactly, which is reassuring after the arithmetic slips in [the CAPSIF2 dataset](capsif2/#the-dataset-is-the-real-contribution).
+The surviving 20 are 9 monosaccharide, 3 disaccharide, 5 longer-polymer and 3 sugar-plus-nucleotide targets. Counting Table 1's ligand strings by hand reproduces that split exactly, which is reassuring after the arithmetic slips in [the CAPSIF2 dataset](capsif2/#nocap-s-counts-don-t-add-up-in-the-results).
 
 Twenty is the number to keep in mind for everything that follows. One structure is five percentage points.
 

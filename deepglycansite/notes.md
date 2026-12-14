@@ -12,7 +12,7 @@ The motivation is a measurement problem, not a modelling one. The two workhorse 
 - **Small sugars** like glucose (under 200 Da) have too few atoms to localize confidently in a density map.
 - **Long branched oligosaccharides** (over 1000 Da) are flexible, occupy many conformations at once, and smear into heterogeneity.
 
-So even when a complex is solved, which residues "bind" is often unclear. That is the gap a predictor fills — and it also explains why the training labels for every paper in this set are geometric contacts in the subset of complexes that *did* crystallize cleanly, with all the selection that implies. The same bias is noted [in the CAPSIF2 discussion](capsif2/#the-authors-own-verdict-it-s-the-data-not-the-architecture): the PDB holds the interactions strong and stable enough to be captured, while much physiological glycan recognition is weak and multivalent.
+So even when a complex is solved, which residues "bind" is often unclear. That is the gap a predictor fills — and it also explains why the training labels for every paper in this set are geometric contacts in the subset of complexes that *did* crystallize cleanly, with all the selection that implies. The same bias is noted [in the CAPSIF2 discussion](capsif2/#the-bottleneck-is-what-the-pdb-can-hold): the PDB holds the interactions strong and stable enough to be captured, while much physiological glycan recognition is weak and multivalent.
 
 ## Generic pocket finders are solving a different problem
 page: 2
@@ -62,7 +62,7 @@ quote: we only excluded any instance of the same site binding to the same carboh
 tag: Method
 topic: Data
 
-Most structural datasets de-duplicate by clustering sequences and keeping one representative — [CAPSIF2 clusters at 60% identity](capsif2/#labels-chains-and-the-clustering-threshold), the original CAPSIF filtered above 30%. This paper deliberately does the opposite inside the training set, removing only the exact repeat of *the same site binding the same carbohydrate*.
+Most structural datasets de-duplicate by clustering sequences and keeping one representative — [CAPSIF2 clusters at 60% identity](capsif2/#clustering-at-60-identity-is-looser-than-capsif-s-30), the original CAPSIF filtered above 30%. This paper deliberately does the opposite inside the training set, removing only the exact repeat of *the same site binding the same carbohydrate*.
 
 The reasoning is biological and worth taking seriously: carbohydrate specificity often turns on a few residue changes within a shared fold, and the same domain can bind different sugars. Clustering homologues away would delete precisely the comparisons that teach specificity. The result is ~8,100 proteins, more than 1,700 distinct carbohydrates, 12,507 training complexes.
 
@@ -78,7 +78,7 @@ Three definitional choices that make the numbers non-comparable with the CAPSIF 
 
 - **4 Å**, by closest-atom distance, against [CAPSIF's 4.2 Å](capsif/#what-counts-as-a-positive-label). A tighter shell means fewer positive residues per site, so Dice/MCC values are computed over a slightly different label set.
 - **Glycosylated carbohydrates were removed** from the complexes. Covalently attached glycans are not the target; like CAPSIF, this is about noncovalent recognition.
-- **Sugar nucleotides and glycolipids are in scope.** The site classes evaluated include nucleotide-binding sites, and the showcase prediction is for GDP-fucose. [CAPSIF2 flags exactly this difference](capsif2/#what-the-35-is-and-is-not), noting that DeepGlycanSite "focuses on binding to nucleotide structures as compared to carbohydrate-only polymers". Broader scope is a legitimate choice — GDP-sugars are central to glycosyltransferase biology — but a model scored partly on nucleotide pockets is being measured on an easier, better-represented class of site than a bare monosaccharide patch.
+- **Sugar nucleotides and glycolipids are in scope.** The site classes evaluated include nucleotide-binding sites, and the showcase prediction is for GDP-fucose. [CAPSIF2 flags exactly this difference](capsif2/#carbohydrate-means-what-the-training-data-contained), noting that DeepGlycanSite "focuses on binding to nucleotide structures as compared to carbohydrate-only polymers". Broader scope is a legitimate choice — GDP-sugars are central to glycosyltransferase biology — but a model scored partly on nucleotide pockets is being measured on an easier, better-represented class of site than a bare monosaccharide patch.
 
 So "state of the art on carbohydrate-binding site prediction" is a claim within this dataset and this definition. A head-to-head against CAPSIF2 or PeSTo-Carbs on a shared benchmark with a shared label rule does not exist in either paper.
 
