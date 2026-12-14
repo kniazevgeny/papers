@@ -170,7 +170,7 @@ The steps, in the order on the page:
 - **Column summing.** Add the decimated signals along the elevation direction, a partial beamform, which reduces the channel count again.
 - **Beamforming in stages** across the chip, the FPGA (a reprogrammable chip in the probe handle) and the phone. Each stage reduces the data before the next.
 
-Beamforming on I/Q data rather than raw RF is exactly the route the [DAS paper recommends](das-beamforming/#i-q-data-and-the-phase-rotator), for the same reason: it is cheaper and loses nothing needed for B-mode or Doppler.
+Beamforming on I/Q data rather than raw RF is exactly the route the [DAS paper recommends](das-beamforming/#why-beamform-i-q-fewer-samples-in-fewer-pixels-out), for the same reason: it is cheaper and loses nothing needed for B-mode or Doppler.
 
 Compare transcranial ULM, which writes **raw RF from every channel** to disk at several Gb/s and processes it offline ([frame rate vs scan time](ulm-transcranial/#frame-rate-and-scan-time-are-different-numbers)). Research methods that need per-channel raw data, like its aberration correction, are exactly what a data-reducing handheld design gives up, unless the chip's modes expose it.
 
