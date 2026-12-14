@@ -213,7 +213,7 @@ The last row is the quoted sentence. The alternating objective does not remove t
 
 The authors offer a sketch. Targets start as the outputs of a randomly initialized network, which are scattered, and an optimizer that updates each $\eta_x$ separately has no step that moves them all to one point together. That is an intuition about trajectories and comes with no experiment.
 
-So "stop-gradient prevents collapse" is an accurate summary of the experiments and should not be read as a mechanism. The later analysis of linear models mentioned in [the BYOL notes](byol/#the-batch-norm-debate) is the nearest thing to one.
+So "stop-gradient prevents collapse" is an accurate summary of the experiments and should not be read as a mechanism. The later analysis of linear models mentioned in [the BYOL notes](byol/#where-the-batch-norm-debate-leaves-things) is the nearest thing to one.
 
 ## The comparison table is a reproduction
 page: 7
