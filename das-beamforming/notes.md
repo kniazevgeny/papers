@@ -28,9 +28,9 @@ topic: Delays
 
 Everything in DAS comes from one number per pixel and element: how long the echo took. Put the array along $z = 0$, element $i$ at $x_i$, a scatterer at $\mathbf{X}_s = (x_s, z_s)$, and assume one speed of sound $c$:
 
-$
+$$
 \tau_i(\mathbf{X}_s) = \frac{d_{\text{TX}}(\mathbf{X}_s) + d_{\text{RX}}(\mathbf{X}_s, x_i)}{c} - t_0
-$
+$$
 
 ![One element and one made-up point scatterer, in arbitrary units with c = 1 and t₀ = 0. The transmit is an untilted plane wave, so "out" is just the depth zₛ (Eq. 6 with θ = 0) and "back" is Eq. 3's straight line to the element. Only the part of the echo still heading up toward the array is drawn. The recorded pulse is schematic: a real trace holds overlapping echoes from every scatterer in the medium.](anim/travel-time.webm)
 

@@ -49,6 +49,8 @@ async function check(slug) {
       if (/^([a-z]+:|\/)/i.test(src)) continue; // crop:, http: and absolute paths are not files in this folder
       for (const f of clipFiles(src) || [src]) if (!fs.existsSync(new URL(`${slug}/${f}`, root))) problems.push(`missing file ${slug}/${f}`);
     }
+    // Display math is $ on its own line; a lone $ there pairs with the wrong inline $ and garbles the card.
+    if (/^\$[ \t]*$/m.test(n.body)) problems.push('a line with a single $: display math needs $$');
     // [x](#note-slug), [x](paper/) and [x](paper/#note-slug)
     for (const [, p = slug, hash] of n.body.matchAll(/\]\((?:([\w-]+)\/)?(?:#([\w-]+))?\)/g)) {
       const ok = slugs.includes(p) && (!hash || (p === slug ? notes : notesOf(p)).some(t => slugify(t.title) === hash));
