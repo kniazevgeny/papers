@@ -9,9 +9,17 @@ topic: Background
 
 In 2015 classification was solved well enough to be boring, but the output of a classifier is one label for a whole image. Biomedical images need a label **per pixel**, and the annotated training sets are tiny.
 
-The state of the art was Ciresan et al. (2012): run a CNN on a small patch around every pixel, in a sliding window. That works, but it is slow (one forward pass per pixel, with massive overlap recomputed) and it forces an awkward choice — big patches see more context but pool away localization, small patches localize but see nothing.
+U-Net inherits from Long et al.'s fully convolutional network: one pass over the whole image, upsampling layers to get the resolution back. The contribution here is the shape of that upsampling path and the training recipe that makes it work on 30 images. The approach it replaced is [the next note](#sliding-windows-slow-and-a-trade-between-context-and-localization).
 
-U-Net inherits from Long et al.'s fully convolutional network: one pass over the whole image, upsampling layers to get the resolution back. The contribution here is the shape of that upsampling path and the training recipe that makes it work on 30 images.
+## Sliding windows: slow, and a trade between context and localization
+page: 2
+quote: it is quite slow because the network must be run separately for each patch
+tag: Context
+topic: Background
+
+The state of the art was Ciresan et al. (2012): run a CNN on a small patch around every pixel, in a sliding window.
+
+That works, but it is slow (one forward pass per pixel, with massive overlap recomputed). And it forces an awkward choice: big patches see more context but pool away localization, small patches localize but see nothing.
 
 ## Contract for context, expand for localization
 page: 1
@@ -22,6 +30,12 @@ topic: Architecture
 The tension the architecture resolves: **knowing what something is requires a large receptive field; knowing exactly where its boundary lies requires high resolution.** Downsampling buys the first and destroys the second.
 
 So do both and join them. The contracting path pools down to a coarse, semantically rich representation. The expanding path upsamples back, and at each resolution it is handed the corresponding feature map from the contracting path, which still has the fine detail that pooling threw away.
+
+## The expanding path is as wide as the contracting one
+page: 3
+quote: in the upsampling part we have also a large number of feature channels
+tag: Core idea
+topic: Architecture
 
 The symmetry is the part worth remembering: unlike earlier FCNs, the upsampling path has just as many feature channels as the downsampling path, so context can be carried all the way up to full resolution rather than being added as a thin correction. That is what makes the picture a U.
 
@@ -43,11 +57,17 @@ quote: a concatenation with the correspondingly cropped feature map from the con
 tag: Method
 topic: Architecture
 
-Two details in that sentence matter.
+The skip features are *stacked* onto the upsampled ones, not summed into them (as in ResNet-style skips). The following two $3\times3$ convolutions then learn how to weigh encoder detail against decoder context. Summing would force the two to live in the same channels; concatenation lets the network decide.
 
-**Concatenation.** The skip features are *stacked* onto the upsampled ones, not summed into them (as in ResNet-style skips). The following two $3\times3$ convolutions then learn how to weigh encoder detail against decoder context. Summing would force the two to live in the same channels; concatenation lets the network decide.
+The same sentence also says the encoder map is [cropped before it is joined](#unpadded-convolutions-force-a-crop).
 
-**Cropping.** The convolutions are unpadded, so each one shrinks the map by 2 pixels. The encoder map at a given level is therefore larger than the decoder map it meets, and has to be center-cropped to fit. Reading Figure 1, this is why $568^2$ meets $392^2$ and not $392^2$ exactly: trace any level and the numbers only line up after the crop.
+## Unpadded convolutions force a crop
+page: 4
+quote: The cropping is necessary due to the loss of border pixels
+tag: Method
+topic: Architecture
+
+The convolutions are unpadded, so each one shrinks the map by 2 pixels. The encoder map at a given level is therefore larger than the decoder map it meets, and has to be center-cropped to fit. Reading Figure 1, this is why $568^2$ meets $392^2$ and not $392^2$ exactly: trace any level and the numbers only line up after the crop.
 
 The counted total is 23 convolutional layers: 18 of the $3\times3$ convolutions, 4 up-convolutions, and the final $1\times1$ that maps 64 channels to one score per class.
 
@@ -61,7 +81,13 @@ Because only the valid part of each convolution is kept, the network only predic
 
 That is a deliberate trade. It means large images cannot be fed in whole (GPU memory), so they are cut into tiles — and the tiles must *overlap*, because each tile's prediction is smaller than the tile itself. For pixels at the edge of the whole image there is no surrounding data at all, so the input is extended by mirroring. Zero-padding would announce a fake black border to the network; a mirror looks like plausible tissue.
 
-The training setup follows from the same logic: with unpadded convolutions the useful output per image is small, so they favour one big tile per step over a batch of small ones, with batch size 1 and momentum 0.99 so that the update still averages over many recent samples.
+## Batch size 1, momentum 0.99
+page: 4
+quote: we favor large input tiles over a large batch size
+tag: Method
+topic: Training
+
+The training setup follows from the same logic as the tiling: with unpadded convolutions the useful output per image is small, so they favour one big tile per step over a batch of small ones, with batch size 1 and momentum 0.99 so that the update still averages over many recent samples.
 
 ## The loss: softmax cross-entropy, with a weight per pixel
 page: 4
@@ -81,7 +107,15 @@ $$
 E = \sum_{x\in\Omega} w(x)\,\log\big(p_{\ell(x)}(x)\big).
 $$
 
-Read it as "the same classification loss you already know, applied independently at every pixel, with some pixels counted more heavily than others". Two honest caveats about the printed equation: as typeset in the paper it has **no minus sign**, so taken literally it would be maximized rather than minimized — the intended quantity is the negative log-likelihood. And the independence across pixels means nothing in the loss encourages the output to be spatially coherent; the smoothness of U-Net's masks comes from the architecture, not the objective.
+Read it as "the same classification loss you already know, applied independently at every pixel, with some pixels counted more heavily than others".
+
+## The printed loss has no minus sign
+page: 4
+quote: The cross entropy then penalizes at each position the deviation
+tag: Caveat
+topic: Loss
+
+Two honest caveats about the printed equation: as typeset in the paper it has **no minus sign**, so taken literally it would be maximized rather than minimized — the intended quantity is the negative log-likelihood. And the independence across pixels means nothing in the loss encourages the output to be spatially coherent; the smoothness of U-Net's masks comes from the architecture, not the objective.
 
 ## The weight map is how touching cells get separated
 page: 5
@@ -98,7 +132,15 @@ $$
 - $w_c$ balances class frequencies, the standard fix for "mostly background".
 - The second term is the interesting one. $d_1$ and $d_2$ are the distances to the nearest and second-nearest cell border, so $d_1+d_2$ is small exactly in the **thin gap between two adjacent cells**. With $w_0=10$ and $\sigma\approx5$ px, pixels in those gaps count up to ten times more than ordinary ones.
 
-The network is thus paid handsomely for getting a few hundred hard pixels right. It is a precursor of the same instinct behind [CAPSIF's Dice loss](capsif/#dice-avoids-the-easy-majority-class-answer): when the pixels you care about are rare, a plain average over pixels will not find them. The difference is that Dice reweights implicitly through the metric, while U-Net reweights explicitly and geometrically, using the ground truth's own layout.
+The network is thus paid handsomely for getting a few hundred hard pixels right.
+
+## Explicit reweighting, before Dice
+page: 5
+quote: compensate the different frequency of pixels from a certain class
+tag: Math
+topic: Loss
+
+The weight map is a precursor of the same instinct behind [CAPSIF's Dice loss](capsif/#dice-avoids-the-easy-majority-class-answer): when the pixels you care about are rare, a plain average over pixels will not find them. The difference is that Dice reweights implicitly through the metric, while U-Net reweights explicitly and geometrically, using the ground truth's own layout.
 
 ## Elastic deformation is the augmentation that matters
 page: 6
@@ -146,7 +188,7 @@ quote: the separating background labels between touching cells obtain a large we
 tag: Caveat
 topic: Scope
 
-U-Net outputs a class probability per pixel. It does not output *instances*. Figure 3d is honest about the consequence: the way two touching HeLa cells become two cells is that a thin background border is drawn between them in the ground truth and then weighted heavily in the loss, after which connected components are read off the thresholded map.
+U-Net outputs a class probability per pixel, not *instances*. Figure 3d shows the consequence: the way two touching HeLa cells become two cells is that a thin background border is drawn between them in the ground truth and then weighted heavily in the loss, after which connected components are read off the thresholded map.
 
 That works, and it is cheap, but it is a workaround rather than instance segmentation. If the border is predicted with a single gap, two cells merge into one object; the pixel-level metrics barely move while the object count is now wrong. This is exactly the failure mode warping error was designed to catch, and the reason later work (Mask R-CNN, StarDist, Cellpose) went back to modelling instances explicitly.
 
@@ -158,4 +200,10 @@ topic: Lineage
 
 The architecture transfers almost unchanged to volumes. Çiçek et al. (2016) published 3D U-Net the following year from the same group: $3\times3\times3$ convolutions, $2\times2\times2$ pooling, batch normalization in place of dropout, same U with same skips. Everything above applies, with one cost — memory and compute grow with the cube of the input edge, so 3D U-Nets work on a bounded volume rather than an arbitrarily large image.
 
-That bound is exactly the constraint [CAPSIF:V runs into](capsif/#why-the-voxel-win-does-not-settle-the-architecture-question): a protein is rasterized onto a fixed 3D grid, segmented by a voxel U-Net at 102M parameters, and the grid size caps the protein size the model can accept. The alternative — keep the residues as a graph and never quantize space — is [the equivariant route](egnn/). Reading those two papers after this one, the useful question is not which architecture is better in general, but what each one does with the empty space around the thing you are trying to find.
+## A voxel grid caps the protein size
+page: 8
+quote: We are sure that the u-net architecture can be applied easily to many more tasks
+tag: Context
+topic: Lineage
+
+The bounded volume of a 3D U-Net is exactly the constraint [CAPSIF:V runs into](capsif/#why-the-voxel-win-does-not-settle-the-architecture-question): a protein is rasterized onto a fixed 3D grid, segmented by a voxel U-Net at 102M parameters, and the grid size caps the protein size the model can accept. The alternative — keep the residues as a graph and never quantize space — is [the equivariant route](egnn/). Reading those two papers after this one, the useful question is not which architecture is better in general, but what each one does with the empty space around the thing you are trying to find.
