@@ -118,7 +118,7 @@ topic: Comparison
 [The comparison with SimCLR](#passing-simclr-at-batch-256) is less controlled than the ablation table:
 
 - The SimCLR rows are SimCLR's published numbers, with its own optimizer (LARS), temperature and stronger color distortion. Nothing was rerun.
-- "Epoch" does not cost the same in both. SimCLR's loss uses both views of each image as anchors. MoCo v2 computes one query per image. The later [SimSiam paper](simsiam/#the-comparison-table-is-a-reproduction) symmetrizes MoCo v2's loss and gets 69.9% at 200 epochs instead of 67.5%.
+- "Epoch" does not cost the same in both. SimCLR's loss uses both views of each image as anchors. MoCo v2 computes one query per image. The later [SimSiam paper](simsiam/#the-reproductions-are-generous-to-the-competition) symmetrizes MoCo v2's loss and gets 69.9% at 200 epochs instead of 67.5%.
 
 The second point works against MoCo v2 if anything, so the conclusion stands: with the same recipe, the queue matches a huge batch.
 
