@@ -179,7 +179,7 @@ The defensible claim is the one this sentence makes: CAPSIF2 "excels the most at
 
 DR is this paper's own dataset, built and split here, while TS-90 is the externally established benchmark: the win is at home and the loss away. That does not make the DR result uninformative; it makes it a claim about breadth rather than a leaderboard victory.
 
-What aggregate Dice on either set cannot catch shows up in [the same lab's later docking evaluation](protein-sugar-eval/#picap-then-capsif2-then-af3-the-pipeline-tried-once): on the receptor FZD1, CAPSIF2 places the carbohydrate pocket on the intracellular side, against AF3, CAPSIF:V and the experimental pull-downs.
+What aggregate Dice on either set cannot catch shows up in [the same lab's later docking evaluation](protein-sugar-eval/#fzd1-capsif2-s-pocket-faces-the-cytoplasm): on the receptor FZD1, CAPSIF2 places the carbohydrate pocket on the intracellular side, against AF3, CAPSIF:V and the experimental pull-downs.
 
 ## Averages hide a bimodal outcome
 page: 3
